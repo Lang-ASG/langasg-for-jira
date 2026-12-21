@@ -1,0 +1,26 @@
+node_modules/
+ui/dist/
+.forge/
+.env*
+!.env.example
+*.log
+test-results/
+playwright-report/
+*.zip
+.DS_Store
+
+# Local Forge tooling, credentials and generated verification output
+.env
+.npmrc
+*.pem
+*.key
+.mcp.json
+.mcp-auth/
+__pycache__/
+*.pyc
+*.olean
+LangASG-Forge*.sha256
+LangASG-Forge*.verification.txt
+LangASG-installation-link.txt
+docs/SHA256SUMS*
+docs/privacy-draft.md

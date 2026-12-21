@@ -1,0 +1,159 @@
+{
+  "Bridge": {
+    "claim_id": "Bridge",
+    "class": "CHECKED",
+    "evidence": "evidence.json#/Bridge",
+    "inputs": "manifest.json",
+    "public_claim": "Concrete cast, stored slots, page and aggregate review fields reduce to their Lean specifications",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [
+      "Voting"
+    ],
+    "verifier": "registry.json#/bridge"
+  },
+  "Rebuild": {
+    "claim_id": "Rebuild",
+    "class": "CHECKED",
+    "evidence": "evidence.json#/Rebuild",
+    "inputs": "manifest.json",
+    "public_claim": "Deterministic proof inventory, linked equations, compiled JavaScript, witnesses and verdicts in two clean directories",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [
+      "Voting",
+      "ReviewTime",
+      "ReviewRace",
+      "ReviewErase",
+      "Bridge",
+      "Schedules",
+      "Regression"
+    ],
+    "verifier": "registry.json#/compare"
+  },
+  "Regression": {
+    "claim_id": "Regression",
+    "class": "TESTED",
+    "evidence": "evidence.json#/Regression",
+    "inputs": "manifest.json",
+    "public_claim": "Voting, lifecycle, cleanup and rollover fixtures, plus Z3 visibility comparison and positive control",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [],
+    "verifier": "registry.json#/regression"
+  },
+  "ReviewErase": {
+    "claim_id": "ReviewErase",
+    "class": "PROVED",
+    "evidence": "evidence.json#/ReviewErase",
+    "inputs": "manifest.json",
+    "public_claim": "Replacement safety under a held cleanup lease and a concrete unguarded loss",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [],
+    "verifier": "registry.json#/lean"
+  },
+  "ReviewRace": {
+    "claim_id": "ReviewRace",
+    "class": "PROVED",
+    "evidence": "evidence.json#/ReviewRace",
+    "inputs": "manifest.json",
+    "public_claim": "Exclusion of delayed competing claims and a consistent pair for monotone receipts in either read order",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [],
+    "verifier": "registry.json#/lean"
+  },
+  "ReviewTime": {
+    "claim_id": "ReviewTime",
+    "class": "PROVED",
+    "evidence": "evidence.json#/ReviewTime",
+    "inputs": "manifest.json",
+    "public_claim": "Rolling bucket coverage, observed winner, strict expiry and TTL arithmetic",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [],
+    "verifier": "registry.json#/lean"
+  },
+  "Schedules": {
+    "claim_id": "Schedules",
+    "class": "TESTED",
+    "evidence": "evidence.json#/Schedules",
+    "inputs": "manifest.json",
+    "public_claim": "Each of three interleavings reproduces the original failure and the specified repaired result",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [
+      "ReviewRace",
+      "ReviewErase"
+    ],
+    "verifier": "registry.json#/replay"
+  },
+  "Voting": {
+    "claim_id": "Voting",
+    "class": "PROVED",
+    "evidence": "evidence.json#/Voting",
+    "inputs": "manifest.json",
+    "public_claim": "Authorization, first valid vote per role, retry behavior, context isolation, dual control and ballot projections",
+    "trusted_dependencies": [
+      "host",
+      "lean",
+      "runtime",
+      "scope",
+      "storage",
+      "time",
+      "verifiers"
+    ],
+    "verified_dependencies": [],
+    "verifier": "registry.json#/lean"
+  }
+}

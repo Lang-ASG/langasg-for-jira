@@ -1,0 +1,80 @@
+{
+  "bridge": {
+    "classes": [
+      "CHECKED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866",
+      "verification/voting/observations.ts": "e10eea93c249235a2b460802c48830b51f20f06a80a244e727af752550ad190d"
+    },
+    "sha256": "9bdda210d1f4449272be43f03a2a145a74bc077e4212b7d8b725b386897cfae7"
+  },
+  "compare": {
+    "classes": [
+      "CHECKED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866"
+    },
+    "sha256": "b0bc4421cd5174cc9b1bcb4de0b1629ded68987c27a790dbcfea5585deb24ae9"
+  },
+  "lean": {
+    "classes": [
+      "PROVED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866"
+    },
+    "sha256": "b0bc4421cd5174cc9b1bcb4de0b1629ded68987c27a790dbcfea5585deb24ae9"
+  },
+  "regression": {
+    "classes": [
+      "TESTED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "tests/blind-review-z3.test.ts": "bc8ebd278047b2acf5dac804895e7482b6d4202b346dbabe6a5fb4c1dff458b9",
+      "tests/cleanup-race.test.ts": "0aa9d799ada14ca83be0b6277d4d72c7bedc3230e2ba1c2a79635b82b75687f7",
+      "tests/release-lifecycle.test.ts": "560ec9f22c946225faff1cc88e6ff7bed15f9e6e14156b028dce8410d83c6b95",
+      "tests/review.test.ts": "385f56bfcbbca489fc4eb6c30993a611e2a89c447e96f5830c2ee864334cdcd2",
+      "tests/rollover.test.ts": "82f2f4f992e0725456cff5a48fdd71bece4e2d7c3404d93fdda5170dc179f9b1",
+      "verification/voting/check.py": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866"
+    },
+    "sha256": "845ef3bf7ce3ca55e522c8a0841176d8d45b12f8a35d2ddf4c72319211fb5a9a"
+  },
+  "replay": {
+    "classes": [
+      "TESTED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866",
+      "verification/voting/races.ts": "f3275ae539ec18bf38f0e35555935b4ecd05fee8cf41d45b286ee6ba83663d0e",
+      "verification/voting/repair.patch": "816cc85cc528d03f3abe471e539364b134f94fd27357d74746851b7b6e382d67"
+    },
+    "sha256": "8a13cdea5f20ecd769732ff56479382c61061d7b3664a303136618a3880a6d1b"
+  }
+}

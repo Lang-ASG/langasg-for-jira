@@ -1,0 +1,4 @@
+# The voting verifier checks exact file bytes across checkouts.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

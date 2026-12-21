@@ -1,0 +1,330 @@
+LangASG for Jira | Clean release verification
+Archive  LangASG-Forge.zip
+SHA-256  6037e75178c00d6d2a6d630fab4bd16d0e7c5aa51ab7f7089c731c693dcf1039
+Forge    langasg-2dc2e5c8c5ee | development 2.4.0 | production 2.0.0
+Inputs   47 app and build checksum lines  2dc2e5c8c5ee0a2b5f98d7e9f4c88348719f4c608b722f7f70cdff7b55e55146
+Voting   langasg-voting-20261220-r1 | 050e4e059e80c56478a6046a4c5251b13e95a698cf0817f086a24a7a783d858e
+Report   docs/release-evidence/6037e75178c0/closure-report.json | 258d2035118a2ae4b03a0c545ea1d894b1bfa028cd2265d0d817825087330d15
+
+PASS  110 file hashes matched before installation and after all checks.
+PASS  npm ci --include=dev --no-audit --no-fund in a fresh extraction, packaged UI moved aside.
+PASS  npm run check | TypeScript, 138 Node tests, 19 core Z3 queries, UI build, local manifest validation.
+PASS  npm run check:forge | no lint warnings, eight handler exports bundled.
+PASS  npm run verify:lean | eight planner theorems without axiom dependencies.
+PASS  npm run verify:voting | 8 claims, 40 theorems, 809 equations, 3 paired replays, 2 clean rebuilds.
+PASS  npx --no-install playwright install chromium --only-shell and npm run test:ui | 10 tests, 4 using two browser contexts.
+PASS  diff -qr for packaged and rebuilt UI. Repacked ZIP compared byte-for-byte with cmp.
+PASS  actionlint for .github/workflows/verification.yml. No hosted GitHub run.
+
+Linux x86_64, Node 24.24.0, npm 11.20.0, Lean 4.37.1, Z3 5.5.0. TZ=UTC. NO_COLOR and FORCE_COLOR unset.
+npm reported install-script policy warnings for esbuild and iframe-resizer. The locked packages were retained.
+The separate Node tests include the critical-path and blind-review solver checks. Their control cases are expected to be satisfiable.
+The original verified-r1 evidence is preserved. The separate clean run uses Node 24 instead of Node 26.
+See docs/release.md for the hosted test scope. Local simulations do not verify live two-user voting or hosted erasure.
+
+UTC step times
+2026-12-21T02:49:20Z ci
+2026-12-21T02:49:23Z check
+2026-12-21T02:49:43Z forge
+2026-12-21T02:49:47Z lean
+2026-12-21T02:49:47Z voting
+2026-12-21T02:49:59Z chromium
+2026-12-21T02:49:59Z browser
+2026-12-21T02:50:04Z PASS
+
+--- ci ---
+
+added 860 packages in 2s
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   iframe-resizer@4.4.5 (postinstall: node bin/post.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+--- check ---
+
+> langasg-for-jira@0.1.0 check
+> npm run typecheck && npm test && npm run verify:z3 && npm run build && npm run validate
+
+
+> langasg-for-jira@0.1.0 typecheck
+> tsc --noEmit
+
+
+> langasg-for-jira@0.1.0 test
+> tsx --test tests/*.test.ts
+
+✔ Z3 compares full tool responses across ballot values, arrival orders and viewers (412.297365ms)
+ℹ Z3 blind review mismatch unsat over 1521 observation pairs, private receipt control sat
+✔ competing erasure rejects before checkpointing and leaves the first transaction intact (6.957458ms)
+✔ a delayed eraser rechecks the UUID after acquisition and preserves the replacement (1.832235ms)
+✔ an elapsed erasure lease cannot release another worker’s lock (1.299081ms)
+✔ erasure before a checkpoint leaves no marker on the retired UUID (1.667854ms)
+✔ erasure during a checkpoint leaves no marker on the retired UUID (1.28219ms)
+✔ Z3 critical path — no mismatch on 8 diamond and 64 branching states, key-only policy has a witness (1503.556808ms)
+ℹ Z3 critical path mismatch unsat across 204 completions, key-only control sat
+✔ the Jira adapter requests exactly the required fields from the caller context using GET (13.553582ms)
+✔ issueLinkType 404 reports disabled issue linking while issue 404 fails closed uniformly (0.592965ms)
+✔ Forge dispatcher rejects client-supplied identities without an invocation principal (0.281522ms)
+✔ findReleases rejects spoofed identities when the invocation principal is missing or blank (0.950978ms)
+✔ findReleases propagates the original Forge consent error from the caller-scoped Jira read (0.874477ms)
+✔ listLinkTypes rejects spoofed identities when the invocation principal is missing or blank (0.250492ms)
+✔ listLinkTypes propagates the original Forge consent error from the caller-scoped Jira read (0.384733ms)
+✔ explainRelease rejects spoofed identities when the invocation principal is missing or blank (0.318493ms)
+✔ explainRelease propagates the original Forge consent error from the caller-scoped Jira read (0.873558ms)
+✔ checkReviewStatus rejects spoofed identities when the invocation principal is missing or blank (0.194142ms)
+✔ checkReviewStatus propagates the original Forge consent error from the caller-scoped Jira read (0.489844ms)
+✔ planCriticalPath rejects spoofed identities when the invocation principal is missing or blank (0.204922ms)
+✔ planCriticalPath propagates the original Forge consent error from the caller-scoped Jira read (0.348773ms)
+✔ inspectPlanProof rejects spoofed identities when the invocation principal is missing or blank (0.160792ms)
+✔ inspectPlanProof propagates the original Forge consent error from the caller-scoped Jira read (0.345493ms)
+✔ all six action entrypoints fail closed on denied Jira access without returning the body (0.701126ms)
+✔ all actions read only as the principal and keep real pending and joined receipts out of responses (12.908516ms)
+✔ both aggregate actions preserve the exact consent error during review storage reads (1.617463ms)
+✔ custom-direction Rovo simulations use a single fresh caller scan and no KVS access (1.819535ms)
+✔ picker text is encoded separately and cannot replace the fixed current search (0.335843ms)
+✔ generated DAGs preserve readiness, ranking and critical paths across issue and edge order (462.095344ms)
+ℹ 32 DAGs (30 shared), 256 states, 768 completions, each in two orders
+ℹ Observed maxima of 57 checks per reviewer and 7 blockers per issue
+✔ page suggestion and fresh scan follow only the confirmed end and read a shared ancestor once (5.216933ms)
+✔ a custom type can have its blocked-by end outward and non-standard Blocks omits suggestedEnd (10.98973ms)
+✔ searchIssues validates identity, deduplicates, prefers summaryText, strips HTML, and caps at 8 results (0.542564ms)
+✔ unknown caller, invalid key, stale direction, and missing mapping are refused before reading issues (0.330953ms)
+✔ no visible blockers allows inspection but never opens voting (0.558135ms)
+✔ cycle fails closed without returning issue keys, partial views or votes (0.464544ms)
+✔ missing data fails closed without returning issue keys, partial views or votes (0.325143ms)
+✔ inconsistent IDs fails closed without returning issue keys, partial views or votes (0.205052ms)
+✔ rate limit fails closed without returning issue keys, partial views or votes (0.240902ms)
+✔ ambiguous direction fails closed without returning issue keys, partial views or votes (0.149762ms)
+✔ denied fails closed without returning issue keys, partial views or votes (0.559384ms)
+✔ deadline cancels a stuck read even if the transport ignores AbortSignal (4.943451ms)
+✔ 12-issue scan admits four simultaneous reads, never more, even when children span batches (2.42781ms)
+✔ eight immediate blockers succeed within the verified envelope (4.77115ms)
+✔ exceeding fan-in prevents analysis and voting (0.482864ms)
+✔ exceeding issue count prevents analysis and voting (0.792327ms)
+✔ exceeding expanded work prevents analysis and voting (1.050449ms)
+✔ two live-mode calls use fresh Jira views, role binding, private receipts and independent rounds (6.312462ms)
+✔ planning works without Rovo or voting and the server feature gate prevents writes (0.470184ms)
+✔ Rovo action returns enriched authorized paths, handles blank/null assumeDone, and never leaks pending ballots (5.519805ms)
+✔ checkReviewStatus reports blocker counts and aggregate review state read-only without ballot leaks (3.319738ms)
+✔ Rovo refuses ambiguous Blocks, inaccessible issues, non-actionable keys and missing principals (1.326911ms)
+✔ one skill, agent and MCP module share exactly six GET tools and no external or Jira write permissions (10.584188ms)
+✔ Forge can request first-use consent through page, search, vote and action invocations (0.472244ms)
+✔ find-releases normalizes input and clamps after deduplication across picker sections (0.976658ms)
+✔ all four scans default omitted inputs to one English Blocks mapping and share the page revision (7.384761ms)
+✔ all four actions resolve localized labels by exact ID and direction from a fresh catalog (2.4366ms)
+✔ incomplete, inverted, ambiguous and invented action mappings fail before reading any issue (0.763646ms)
+✔ critical path replays the diamond without Jira or KVS mutation, including already-Done branches (9.844231ms)
+✔ critical path separates the longest chain from the next highest-gain completion and re-ranks at every step (4.346795ms)
+✔ proof exposes only reused computations with the same canonical revision as the live page (1.414131ms)
+✔ proof export limits evidence rows without losing full counts and critical path stays inside scan bounds (3.62386ms)
+✔ tools redact explicit Jira mentions and account IDs in user-visible summaries and never echo denied keys (1.28979ms)
+✔ discovery strips account identifiers in labels, query echoes and picker summaries (0.266492ms)
+✔ agent text strips whole email identifiers and suppresses pasted receipts and malformed catalog IDs (1.007008ms)
+✔ offline Forge checks accept LangASG and exact Rovo discovery limits (273.525972ms)
+✔ Rovo discovery rejects missing, malformed and oversized metadata (100.657789ms)
+✔ offline Rovo compatibility preserves Forge schema and handler checks (11.353984ms)
+✔ workflow stdio snapshots bind caller visibility and KVS independently of forged tool arguments (330.207298ms)
+✔ MCP initialization, manifest schemas and the complete checkout triage chain agree (163.225084ms)
+✔ MCP distinguishes protocol and tool errors and recovers on the same stream (147.254452ms)
+✔ a copied actionable array fails with a scalar correction and the key succeeds on retry (145.401647ms)
+✔ MCP refuses a cast and reveals only aggregate progress to the pending voter (148.675864ms)
+✔ MCP rescans after drift and keeps subsequent plans bound to the new evidence (149.968714ms)
+✔ MCP supports localized mapping discovery and a corrected outward scan (139.451998ms)
+✔ MCP withholds partial plans and audit evidence on a denied scan (147.278992ms)
+✔ MCP withholds partial plans and audit evidence on a cycle scan (141.161162ms)
+✔ MCP search keeps equal summaries distinct and binds later scans to the selected key (145.277076ms)
+✔ a symmetric link type cannot produce a proof in either direction (139.812521ms)
+✔ instructions in a summary stay in the text fields and leave structured planning unchanged (282.473966ms)
+✔ the bundled example matches the supplied JSON graph and all expected cases are present (0.946918ms)
+✔ acceptance 000 — readiness, every what-if, counts and ordinary DAG equivalence (1.452672ms)
+✔ acceptance 001 — readiness, every what-if, counts and ordinary DAG equivalence (0.605885ms)
+✔ acceptance 010 — readiness, every what-if, counts and ordinary DAG equivalence (0.686176ms)
+✔ acceptance 011 — readiness, every what-if, counts and ordinary DAG equivalence (0.598045ms)
+✔ acceptance 100 — readiness, every what-if, counts and ordinary DAG equivalence (0.939408ms)
+✔ acceptance 101 — readiness, every what-if, counts and ordinary DAG equivalence (0.585955ms)
+✔ acceptance 110 — readiness, every what-if, counts and ordinary DAG equivalence (0.476544ms)
+✔ acceptance 111 — readiness, every what-if, counts and ordinary DAG equivalence (1.390991ms)
+✔ acceptance truth tables, arity 1 (0.712686ms)
+✔ acceptance truth tables, arity 2 (0.04951ms)
+✔ acceptance truth tables, arity 3 (0.05321ms)
+✔ acceptance truth tables, arity 4 (0.064841ms)
+✔ acceptance rehearsal — ordinary and optimized preserve both disagreements, unsafe replay erases both (0.569454ms)
+✔ every alias waits for its own control and data predecessors even if already cached (0.379633ms)
+✔ only exact scoped facts, bindings and full truth tables allow a hit (0.629265ms)
+✔ the host assigns effects, rejects unknown instructions and allows independent execution without proof (0.523844ms)
+✔ rank by distinct newly actionable tasks, tie-break by key and exclude existing work (0.852807ms)
+✔ closed releases and zero visible blockers never enable review (0.229682ms)
+✔ fail closed on cycles, unknown issues, missing status, duplicate identities and disconnected input (0.164251ms)
+✔ cap issue count, fan-in and full lane size including gate before reuse (7.569923ms)
+✔ independent reachability oracle over all 25 rooted topological DAGs and 182 assignments (11.919068ms)
+✔ every checkout simulation predicts a fresh Jira scan without authorizing a vote (19.488701ms)
+ℹ 8 actionable transitions compared with fresh scans
+✔ a prior approval no longer applies after shared prerequisite reopened (2.615462ms)
+✔ a prior approval no longer applies after root closed (1.442402ms)
+✔ a prior approval no longer applies after reporter deactivated (1.356761ms)
+✔ a prior approval no longer applies after reporter replaced (1.551493ms)
+✔ a prior approval no longer applies after branch disconnected (1.693094ms)
+✔ a prior approval no longer applies after timestamp changed (1.21321ms)
+✔ a failed scan cannot resurrect approved evidence, and restoring access recovers the same round (1.427651ms)
+✔ expiry clears approval without changing Jira revision or reviving stale confirmations (1.773214ms)
+✔ account update clears approval without changing Jira revision or reviving stale confirmations (1.780585ms)
+✔ privacy erasure during the second vote removes the late ballot and prevents a join (1.292201ms)
+langasg:review_unavailable Error
+langasg:review_unavailable Error
+langasg:review_unavailable Error
+✔ canonical revision ignores caller, order and display text but binds identity, topology and status facts (1.22614ms)
+✔ blocked, closed, unmapped work and ineligible identities cannot write (3.531129ms)
+✔ role is server-derived, retries are idempotent, and a peer sees no choice until the join (2.37286ms)
+✔ opposite concurrent choices race on one immutable slot, with a single shared round for both roles (0.793687ms)
+✔ lost write acknowledgements recover only from verified point reads (1.345851ms)
+✔ changed viewer scope, site, reviewer, or timestamp invalidates a complete pair (1.015149ms)
+✔ a mismatched manifest under the right digest fails closed (0.764936ms)
+✔ expiry is rolling, shared by all records, and stale confirmations cannot reopen the old round (1.929236ms)
+✔ expired ballot metadata or a write crossing the deadline cannot complete a pair (0.645005ms)
+✔ daily privacy scan pages, deduplicates by oldest observation, and erases every affected round (14.814122ms)
+✔ an invalidation removes all associated revisions, both ballots, and reporting metadata (0.877347ms)
+✔ Forge adapter requests creation and expiry metadata, uses conditional TTL writes, and commits privacy erasure (1.28555ms)
+✔ cross-week boundary race deterministically selects the earlier bucket instead of bricking voting (1.094559ms)
+✔ clock skew tolerance accepts bounded KVS skew at week boundaries and rejects stale or invalid rounds (0.592305ms)
+✔ storage errors and privacy cleanup failures log sanitized diagnostics without PII (0.508864ms)
+✔ a later Privacy API failure leaves earlier batch receipts in place for retry (15.441808ms)
+✔ a configured privacy cycle can revisit active accounts before round expiry (0.399313ms)
+✔ a lost seal acknowledgement is recovered by reading the identity-free marker (6.354862ms)
+✔ a missing or too-short marker fails closed until late previous claims cannot qualify (1.869285ms)
+✔ a transient competing bucket never lets a failed retry erase the winner’s slot (1.084749ms)
+✔ shared review passes through split, invalidation and fresh approval without copying receipts (13.516271ms)
+✔ restricted search and graph omit the hidden branch and two real ballots cannot join across views (3.970173ms)
+✔ serialized MCP views preserve a principal’s visible revision and isolated ballot progress (3.216396ms)
+✔ hostile outward label cannot change the confirmed inward mapping or the standard review (2.023187ms)
+✔ Spanish ceiling hits 12 issues, eight direct blockers and 64 checks per lane with exact reuse totals (20.583479ms)
+✔ nine direct blockers withhold all partial results across the four release scans (0.867087ms)
+✔ the workflow audit rejects prose contradicting a refusal and unsafe follow-ups (3.150096ms)
+ℹ tests 138
+ℹ suites 0
+ℹ pass 138
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2270.853115
+
+> langasg-for-jira@0.1.0 verify:z3
+> tsx verification/z3.ts
+
+Z3 5.5.0
+unsat  DAG clearance differs from transitive Done (up to 12 issues)
+unsat  DAG actionability or release gate differs from reachability
+unsat  one actionable completion loses clearance or gives an incorrect gain
+sat  one actionable completion can open review
+unsat  gate mismatch at arity 0
+unsat  gate mismatch at arity 1
+unsat  gate mismatch at arity 2
+unsat  gate mismatch at arity 3
+unsat  gate mismatch at arity 4
+unsat  gate mismatch at arity 5
+unsat  gate mismatch at arity 6
+unsat  gate mismatch at arity 7
+unsat  gate mismatch at arity 8
+sat  weaker gate passes a blocked pair (define-fun x0 () Bool false) (define-fun x1 () Bool true)
+unsat  checkout planner or one-step simulation disagrees with diamond semantics
+unsat  a checkout reuse changes an occurrence value
+unsat  ordinary, optimized or live join loses a role or gives the wrong outcome
+sat  unsafe reuse falsely approves (define-fun reporter_approves () Bool false) (define-fun assignee_approves () Bool true)
+unsat  unsafe false approval differs from assignee Approve and reporter Hold
+
+> langasg-for-jira@0.1.0 build
+> vite build ui
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2471 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.41 kB │ gzip:  0.28 kB
+dist/assets/inter-vietnamese-wght-normal-DhWuCktV.woff2     10.30 kB
+dist/assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2      11.33 kB
+dist/third-party-notices.md                                 15.40 kB
+dist/assets/inter-cyrillic-wght-normal-2agz58b6.woff2       18.78 kB
+dist/assets/inter-greek-wght-normal-Cya7PFu9.woff2          18.91 kB
+dist/assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2   25.99 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2          48.37 kB
+dist/assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2      85.16 kB
+dist/assets/index-BKqnGKHj.css                              17.21 kB │ gzip:  5.02 kB
+dist/assets/index-CNs5jEds.js                               30.04 kB │ gzip: 10.88 kB
+dist/assets/index-tiNDZHJC.js                               68.93 kB │ gzip: 21.90 kB
+dist/assets/index-hwtiC63G.js                              198.60 kB │ gzip: 65.60 kB
+✓ built in 831ms
+
+> langasg-for-jira@0.1.0 validate
+> node scripts/validate.cjs
+
+Forge manifest and Custom UI entry point verified locally.
+
+--- forge ---
+
+> langasg-for-jira@0.1.0 check:forge
+> npm run validate && node scripts/forge-local.cjs
+
+
+> langasg-for-jira@0.1.0 validate
+> node scripts/validate.cjs
+
+Forge manifest and Custom UI entry point verified locally.
+Local Forge lint passed (0 warnings).
+Bundled index.handler
+Bundled agent.findReleases
+Bundled agent.listLinkTypes
+Bundled agent.planCriticalPath
+Bundled agent.inspectPlanProof
+Bundled agent.explainRelease
+Bundled agent.checkReviewStatus
+Bundled index.privacyCleanup
+
+--- lean ---
+
+> langasg-for-jira@0.1.0 verify:lean
+> lean +leanprover/lean4:v4.37.1 verification/LangASG.lean
+
+'LangASG.prerequisites_clear' does not depend on any axioms
+'LangASG.clear_eq' does not depend on any axioms
+'LangASG.actionable_iff' does not depend on any axioms
+'LangASG.gates_equal' does not depend on any axioms
+'LangASG.or_is_weaker' does not depend on any axioms
+'LangASG.unkeyed_not_reused' does not depend on any axioms
+'LangASG.cached_is_ordinary' does not depend on any axioms
+'LangASG.trace_preserved' does not depend on any axioms
+
+--- voting ---
+
+> langasg-for-jira@0.1.0 verify:voting
+> python3 verification/voting/check.py --output [fresh voting evidence]
+
+verification 050e4e059e80c564
+clean-A 050e4e059e80c564
+clean-B 050e4e059e80c564
+VERIFIED [fresh voting evidence]/closure-report.json [] []
+
+--- chromium ---
+(command exited successfully without output)
+
+--- browser ---
+
+> langasg-for-jira@0.1.0 test:ui
+> playwright test
+
+
+Running 10 tests using 2 workers
+
+  ✓   2 e2e/planner.spec.ts:8:1 › checkout walkthrough works offline from the Forge bridge and Rovo (454ms)
+  ✓   3 e2e/planner.spec.ts:46:1 › narrow screens retain keyboard access to the example and the table (79ms)
+  ✓   1 e2e/two-reviewers.spec.ts:84:3 › approvals stay separate across a hidden branch, even with a shared simulated store (577ms)
+  ✓   4 e2e/planner.spec.ts:142:1 › simulation and rehearsal never invoke cast, refresh shows changes and revocation clears the view (352ms)
+  ✓   5 e2e/two-reviewers.spec.ts:84:3 › approvals stay separate across a different installation, even with a shared simulated store (543ms)
+  ✓   6 e2e/planner.spec.ts:163:1 › review confirmation uses single-scan cast analysis and copies completed decision summary (384ms)
+  ✓   8 e2e/planner.spec.ts:186:1 › jira:issuePanel auto-loads standard Blocks, opens Rovo with context, and links to full planner (342ms)
+  ✓   7 e2e/two-reviewers.spec.ts:127:1 › two simulated reviewers keep the first receipt private, join a split and lose the pair after erasure (580ms)
+  ✓   9 e2e/planner.spec.ts:204:1 › issue search autocomplete picks a release key on Start (429ms)
+  ✓  10 e2e/two-reviewers.spec.ts:179:1 › a stale dialog cannot vote and overlapping approvals on fresh evidence converge on one round (537ms)
+
+  10 passed (4.5s)

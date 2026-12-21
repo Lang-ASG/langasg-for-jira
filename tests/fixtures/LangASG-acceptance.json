@@ -1,0 +1,241 @@
+{
+  "schema": "langasg.jira.release.v1",
+  "description": "Synthetic normalized inputs and expected decisions for an open release with two distinct eligible reviewers. No Jira credentials or API responses.",
+  "release": "PAY-42",
+  "blockers": {
+    "PAY-39": [],
+    "PAY-40": [
+      "PAY-39"
+    ],
+    "PAY-41": [
+      "PAY-39"
+    ],
+    "PAY-42": [
+      "PAY-40",
+      "PAY-41"
+    ]
+  },
+  "doneBitOrder": [
+    "PAY-39",
+    "PAY-40",
+    "PAY-41"
+  ],
+  "bitMeaning": {
+    "0": "unfinished",
+    "1": "done"
+  },
+  "assumptions": [
+    "One installation and a complete viewer-scoped scan. All visible blockers are included.",
+    "Both lanes evaluate their whole dependency tree. Counts exclude reads, scheduling, votes, what-if rescans and final join.",
+    "Vote examples require all prerequisites clear. Unsafe replay deliberately copies the assignee response into both slots and cannot write a live ballot."
+  ],
+  "expectedEvaluations": {
+    "logical": 10,
+    "physical": 4,
+    "reused": 6
+  },
+  "states": [
+    {
+      "doneBits": "000",
+      "actionable": [
+        "PAY-39"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-39",
+          "newlyActionable": [
+            "PAY-40",
+            "PAY-41"
+          ],
+          "reviewOpen": false
+        }
+      ]
+    },
+    {
+      "doneBits": "001",
+      "actionable": [
+        "PAY-39"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-39",
+          "newlyActionable": [
+            "PAY-40"
+          ],
+          "reviewOpen": false
+        }
+      ]
+    },
+    {
+      "doneBits": "010",
+      "actionable": [
+        "PAY-39"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-39",
+          "newlyActionable": [
+            "PAY-41"
+          ],
+          "reviewOpen": false
+        }
+      ]
+    },
+    {
+      "doneBits": "011",
+      "actionable": [
+        "PAY-39"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-39",
+          "newlyActionable": [],
+          "reviewOpen": true
+        }
+      ]
+    },
+    {
+      "doneBits": "100",
+      "actionable": [
+        "PAY-40",
+        "PAY-41"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-40",
+          "newlyActionable": [],
+          "reviewOpen": false
+        },
+        {
+          "assumeDone": "PAY-41",
+          "newlyActionable": [],
+          "reviewOpen": false
+        }
+      ]
+    },
+    {
+      "doneBits": "101",
+      "actionable": [
+        "PAY-40"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-40",
+          "newlyActionable": [],
+          "reviewOpen": true
+        }
+      ]
+    },
+    {
+      "doneBits": "110",
+      "actionable": [
+        "PAY-41"
+      ],
+      "reviewOpen": false,
+      "whatIf": [
+        {
+          "assumeDone": "PAY-41",
+          "newlyActionable": [],
+          "reviewOpen": true
+        }
+      ]
+    },
+    {
+      "doneBits": "111",
+      "actionable": [],
+      "reviewOpen": true,
+      "whatIf": []
+    }
+  ],
+  "ballots": [
+    {
+      "assignee": "HOLD",
+      "reporter": "HOLD",
+      "safe": [
+        "HOLD",
+        "HOLD"
+      ],
+      "join": "BOTH_HOLD",
+      "unsafeReplay": [
+        "HOLD",
+        "HOLD"
+      ],
+      "unsafeJoin": "BOTH_HOLD"
+    },
+    {
+      "assignee": "HOLD",
+      "reporter": "APPROVE",
+      "safe": [
+        "HOLD",
+        "APPROVE"
+      ],
+      "join": "SPLIT",
+      "unsafeReplay": [
+        "HOLD",
+        "HOLD"
+      ],
+      "unsafeJoin": "BOTH_HOLD"
+    },
+    {
+      "assignee": "APPROVE",
+      "reporter": "HOLD",
+      "safe": [
+        "APPROVE",
+        "HOLD"
+      ],
+      "join": "SPLIT",
+      "unsafeReplay": [
+        "APPROVE",
+        "APPROVE"
+      ],
+      "unsafeJoin": "BOTH_APPROVE"
+    },
+    {
+      "assignee": "APPROVE",
+      "reporter": "APPROVE",
+      "safe": [
+        "APPROVE",
+        "APPROVE"
+      ],
+      "join": "BOTH_APPROVE",
+      "unsafeReplay": [
+        "APPROVE",
+        "APPROVE"
+      ],
+      "unsafeJoin": "BOTH_APPROVE"
+    }
+  ],
+  "truthTables": [
+    {
+      "arity": 1,
+      "allClear": "01",
+      "noOpen": "01",
+      "anyClear": "01"
+    },
+    {
+      "arity": 2,
+      "allClear": "0001",
+      "noOpen": "0001",
+      "anyClear": "0111"
+    },
+    {
+      "arity": 3,
+      "allClear": "00000001",
+      "noOpen": "00000001",
+      "anyClear": "01111111"
+    },
+    {
+      "arity": 4,
+      "allClear": "0000000000000001",
+      "noOpen": "0000000000000001",
+      "anyClear": "0111111111111111"
+    }
+  ],
+  "truthTableOrder": "lexicographic input tuples, 0 before 1"
+}

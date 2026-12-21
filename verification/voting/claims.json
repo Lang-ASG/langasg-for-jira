@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "closure_id": "langasg-voting-20261220-r1",
+  "required_clean_builds": 2,
+  "determinism": true,
+  "policy": "All claims required. Unresolved items, warnings, mismatches and nonzero verifier exits block. No manual overrides. No network or model calls.",
+  "nondeterministic": [
+    "directory names",
+    "timestamps",
+    "process ids",
+    "TAP timings",
+    "UUIDs normalized by equality and role"
+  ],
+  "tcb": {
+    "host": "Local OS, hardware, filesystem, Python standard library including SHA-256 and GNU patch. No adversarial changes during execution.",
+    "lean": "Lean 4.37.1 elaborator, kernel, Std and axiom reporting. Closed equations checked by kernel reduction.",
+    "runtime": "Node, TypeScript and installed dependencies from package-lock.json including Forge libraries and Z3. Installed npm tree is trusted, not rebuilt. Tool versions are recorded.",
+    "verifiers": "check.py, the observation encoder, identity normalization, schedule drivers, fixtures, tests and claim definitions. The bridge covers concrete executions only.",
+    "storage": "Conditional insert and point reads are linearizable. UUIDs are unique. Transaction deletes are atomic. No premature expiry or external writes. No physical eviction or reuse between a locked UUID check and delete commit. Lease covers acquisition through commit, strictly under one hour.",
+    "time": "Exact integer milliseconds in supported Date range. Storage time nondecreasing and within 300000 ms of local time. No backward jumps before opening. Seals survive the 600000 ms overlap from insertion. A surviving round has immutable, unexpired receipts.",
+    "scope": "Authoritative authenticated identity, fresh validated snapshots, eligibility inputs, correct revision and installation binding, valid choice parsing and round selection are inputs to the core model. Lost acknowledgements and stale reads are separate fixture checks."
+  },
+  "excluded": [
+    "Global equivalence between TypeScript and Lean",
+    "Unenumerated interleavings of Jira, KVS, clocks, failures and cleanup",
+    "Side channels, arbitrary Jira text and agent prose",
+    "Real tenant identity, consent, storage consistency, retention, privacy reporting cadence, availability and operational readiness",
+    "Future revisions, old live development build, production and public distribution"
+  ],
+  "claims": {
+    "Voting": {
+      "class": "PROVED",
+      "statement": "Authorization, first valid vote per role, retry behavior, context isolation, dual control and ballot projections",
+      "verifier": "lean",
+      "source": "verification/Voting.lean",
+      "theorems": [
+        "Voting.slot_put",
+        "Voting.occupied",
+        "Voting.independent",
+        "Voting.rejected",
+        "Voting.authorization",
+        "Voting.isolation",
+        "Voting.step_slot",
+        "Voting.first_wins",
+        "Voting.write_once",
+        "Voting.first_source",
+        "Voting.complete_iff",
+        "Voting.approval_iff",
+        "Voting.dual_control",
+        "Voting.pending_private",
+        "Voting.tool_blind",
+        "Voting.swap_private",
+        "Voting.witnesses"
+      ],
+      "pass": "exact theorem inventory, Lean exit 0, zero warnings, no axiom dependencies"
+    },
+    "ReviewTime": {
+      "class": "PROVED",
+      "statement": "Rolling bucket coverage, observed winner, strict expiry and TTL arithmetic",
+      "verifier": "lean",
+      "source": "verification/ReviewTime.lean",
+      "theorems": [
+        "ReviewTime.bucket_exists",
+        "ReviewTime.bucket_mono",
+        "ReviewTime.bucket_coverage",
+        "ReviewTime.read_live",
+        "ReviewTime.read_expired",
+        "ReviewTime.prior_wins",
+        "ReviewTime.fall_back",
+        "ReviewTime.select_live",
+        "ReviewTime.ttl_exists_iff",
+        "ReviewTime.ttl_bounds"
+      ],
+      "pass": "exact theorem inventory, Lean exit 0, zero warnings, no axiom dependencies"
+    },
+    "ReviewRace": {
+      "class": "PROVED",
+      "statement": "Exclusion of delayed competing claims and a consistent pair for monotone receipts in either read order",
+      "verifier": "lean",
+      "source": "verification/ReviewRace.lean",
+      "theorems": [
+        "ReviewRace.late_exclusion",
+        "ReviewRace.seal_covers_window",
+        "ReviewRace.prior_persists",
+        "ReviewRace.prior_blocks_seal",
+        "ReviewRace.verified_seal",
+        "ReviewRace.beyond_cutoff",
+        "ReviewRace.guard_step",
+        "ReviewRace.guarded_exclusion",
+        "ReviewRace.first_order",
+        "ReviewRace.no_torn_pair"
+      ],
+      "pass": "exact theorem inventory, Lean exit 0, zero warnings, no axiom dependencies"
+    },
+    "ReviewErase": {
+      "class": "PROVED",
+      "statement": "Replacement safety under a held cleanup lease and a concrete unguarded loss",
+      "verifier": "lean",
+      "source": "verification/ReviewErase.lean",
+      "theorems": [
+        "ReviewErase.held_preserves_target",
+        "ReviewErase.replacement_safe",
+        "ReviewErase.unguarded_loss"
+      ],
+      "pass": "exact theorem inventory, Lean exit 0, zero warnings, no axiom dependencies"
+    },
+    "Bridge": {
+      "class": "CHECKED",
+      "statement": "Concrete cast, stored slots, page and aggregate review fields reduce to their Lean specifications",
+      "verifier": "bridge",
+      "requires": [
+        "Voting"
+      ],
+      "pass": "exact row counts, unique gate and transition inputs, and all closed equations reduce by rfl",
+      "rows": {
+        "gate": 512,
+        "transition": 216,
+        "page": 27,
+        "explain": 27,
+        "reviewStatus": 27
+      }
+    },
+    "Schedules": {
+      "class": "TESTED",
+      "statement": "Each of three interleavings reproduces the original failure and the specified repaired result",
+      "verifier": "replay",
+      "requires": [
+        "ReviewRace",
+        "ReviewErase"
+      ],
+      "pass": "exact baseline file hashes and JSON on both sources",
+      "original": {
+        "service": "e5c04236e3a819401aaf7141a40d0edccb875b8acd5aac3bc7fbc9cc915438d1",
+        "storage": "c8c5991f6c30d74c22a163d71d4561ce5665a1fdce49c9e3ce58f97c401c91f2",
+        "privacy": "e1859f5772c666d2db2e08fa2a2bdc6f7c0b755f9c7054f4af61e6306f26160a"
+      },
+      "before": {
+        "rollover": {
+          "votes": [
+            "saved",
+            "saved"
+          ],
+          "initial": "BOTH_APPROVE",
+          "late": "saved",
+          "stayedCurrent": false,
+          "replay": "stale",
+          "keptSlot": false,
+          "replacement": "saved",
+          "sameRound": true,
+          "final": "SPLIT",
+          "expiredCount": 0
+        },
+        "tornRead": {
+          "votes": [
+            "saved",
+            "saved"
+          ],
+          "observed": {
+            "count": 1,
+            "own": "HOLD",
+            "join": null
+          },
+          "final": {
+            "count": 2,
+            "own": "HOLD",
+            "join": "SPLIT"
+          }
+        },
+        "cleanup": {
+          "contended": false,
+          "during": "saved",
+          "orphan": true,
+          "fresh": "saved",
+          "finalCount": 1,
+          "finalOwn": "HOLD"
+        }
+      },
+      "after": {
+        "rollover": {
+          "votes": [
+            "saved",
+            "saved"
+          ],
+          "initial": "BOTH_APPROVE",
+          "late": "incomplete",
+          "stayedCurrent": true,
+          "replay": "alreadyRecorded",
+          "keptSlot": true,
+          "replacement": "conflict",
+          "sameRound": true,
+          "final": "BOTH_APPROVE",
+          "expiredCount": 0
+        },
+        "tornRead": {
+          "votes": [
+            "saved",
+            "saved"
+          ],
+          "observed": {
+            "count": 2,
+            "own": "HOLD",
+            "join": "SPLIT"
+          },
+          "final": {
+            "count": 2,
+            "own": "HOLD",
+            "join": "SPLIT"
+          }
+        },
+        "cleanup": {
+          "contended": true,
+          "during": "conflict",
+          "orphan": false,
+          "fresh": "saved",
+          "finalCount": 1,
+          "finalOwn": "HOLD"
+        }
+      }
+    },
+    "Regression": {
+      "class": "TESTED",
+      "statement": "Voting, lifecycle, cleanup and rollover fixtures, plus Z3 visibility comparison and positive control",
+      "verifier": "regression",
+      "pass": "37 passing tests, no skips, mismatch unsat and receipt control sat over 1521 pairs",
+      "suites": [
+        "review",
+        "release-lifecycle",
+        "blind-review-z3",
+        "cleanup-race",
+        "rollover"
+      ]
+    },
+    "Rebuild": {
+      "class": "CHECKED",
+      "statement": "Deterministic proof inventory, linked equations, compiled JavaScript, witnesses and verdicts in two clean directories",
+      "verifier": "compare",
+      "requires": [
+        "Voting",
+        "ReviewTime",
+        "ReviewRace",
+        "ReviewErase",
+        "Bridge",
+        "Schedules",
+        "Regression"
+      ],
+      "pass": "both rebuild records and deterministic output digests equal the initial run"
+    }
+  }
+}

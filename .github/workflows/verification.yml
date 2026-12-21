@@ -1,0 +1,85 @@
+name: LangASG verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Planner, Forge, proofs and UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Install locked dependencies including Z3 and the Forge CLI
+        id: dependencies
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Typecheck, Node tests, Z3, UI build and manifest validation
+        run: npm run check
+      - name: Check Forge lint, bundling and handler exports locally
+        run: npm run check:forge
+
+      # Keep independent checks running after an earlier test failure.
+      - name: Install Lean and check voting prerequisites
+        id: lean
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 -c 'import sys; assert sys.version_info >= (3, 10)'
+          patch --version | grep 'GNU patch'
+          curl -fsSL --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo '797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz' | sha256sum --check -
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Prove planner invariants
+        if: ${{ !cancelled() && steps.lean.outcome == 'success' }}
+        run: npm run verify:lean
+
+      - name: Verify frozen voting inputs and replay red-team counterexamples
+        id: voting
+        if: ${{ !cancelled() && steps.lean.outcome == 'success' }}
+        run: |
+          unset NO_COLOR
+          npm run verify:voting -- --output "$RUNNER_TEMP/voting-evidence"
+
+      - name: Retain the fresh voting report and evidence
+        if: ${{ !cancelled() && (steps.voting.outcome == 'success' || steps.voting.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voting-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/voting-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Run Playwright with the locked Chromium headless shell
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          npx --no-install playwright install --with-deps chromium --only-shell
+          npm run test:ui
+
+      - name: Check release contents and reproduce the archive
+        run: |
+          archive="$RUNNER_TEMP/LangASG-Forge.zip"
+          python3 scripts/package-release.py --output "$archive"
+          unzip -q "$archive" -d "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release/LangASG-Forge"
+          sha256sum -c docs/SHA256SUMS
+          python3 scripts/package-release.py --output "$RUNNER_TEMP/repacked.zip"
+          cmp "$archive" "$RUNNER_TEMP/repacked.zip"

@@ -1,0 +1,113 @@
+{
+  "bindings": {
+    "Equations.lean": "fd206671c043c78a23ed07190276158968d55e33eafb8318a223ae42e0e7e949",
+    "claims.json": "dd11f59c719cc560fe0bc8c1e51ac1e3cc1732e0d8789aaad6d8e65eab6ddccf",
+    "evidence.json": "b12898b5b1e2ef2ad2594189caf953272ac8636c5b697d337196d25b37582d95",
+    "manifest.json": "fdfcac4a378e682e6133bbb4ed52d5b404371f3803a3a12d17b2b5fe6ea93884",
+    "provenance.json": "926405a0485ea642ddbfa8e722e55a8a628514883c70edbd03ea172c9d805e1a",
+    "registry.json": "cab72b52319338012c8b303147886fd16bb37ec7e0e06b9a2f7e0c99b56d14f7"
+  },
+  "blocking_reasons": [],
+  "builds": {
+    "passed": 2,
+    "required": 2
+  },
+  "claims": {
+    "blocked": 0,
+    "passed": 8,
+    "total": 8,
+    "unresolved": 0
+  },
+  "closure_boundary": {
+    "excluded_surface": [
+      "Global equivalence between TypeScript and Lean",
+      "Unenumerated interleavings of Jira, KVS, clocks, failures and cleanup",
+      "Side channels, arbitrary Jira text and agent prose",
+      "Real tenant identity, consent, storage consistency, retention, privacy reporting cadence, availability and operational readiness",
+      "Future revisions, old live development build, production and public distribution"
+    ],
+    "interpretation": "Only the frozen finite claims under the stated trust assumptions.",
+    "trusted_surface": {
+      "host": "Local OS, hardware, filesystem, Python standard library including SHA-256 and GNU patch. No adversarial changes during execution.",
+      "lean": "Lean 4.37.1 elaborator, kernel, Std and axiom reporting. Closed equations checked by kernel reduction.",
+      "runtime": "Node, TypeScript and installed dependencies from package-lock.json including Forge libraries and Z3. Installed npm tree is trusted, not rebuilt. Tool versions are recorded.",
+      "scope": "Authoritative authenticated identity, fresh validated snapshots, eligibility inputs, correct revision and installation binding, valid choice parsing and round selection are inputs to the core model. Lost acknowledgements and stale reads are separate fixture checks.",
+      "storage": "Conditional insert and point reads are linearizable. UUIDs are unique. Transaction deletes are atomic. No premature expiry or external writes. No physical eviction or reuse between a locked UUID check and delete commit. Lease covers acquisition through commit, strictly under one hour.",
+      "time": "Exact integer milliseconds in supported Date range. Storage time nondecreasing and within 300000 ms of local time. No backward jumps before opening. Seals survive the 600000 ms overlap from insertion. A surviving round has immutable, unexpired receipts.",
+      "verifiers": "check.py, the observation encoder, identity normalization, schedule drivers, fixtures, tests and claim definitions. The bridge covers concrete executions only."
+    },
+    "verified_surface": [
+      "PROVED Authorization, first valid vote per role, retry behavior, context isolation, dual control and ballot projections",
+      "PROVED Rolling bucket coverage, observed winner, strict expiry and TTL arithmetic",
+      "PROVED Exclusion of delayed competing claims and a consistent pair for monotone receipts in either read order",
+      "PROVED Replacement safety under a held cleanup lease and a concrete unguarded loss",
+      "CHECKED Concrete cast, stored slots, page and aggregate review fields reduce to their Lean specifications",
+      "TESTED Each of three interleavings reproduces the original failure and the specified repaired result",
+      "TESTED Voting, lifecycle, cleanup and rollover fixtures, plus Z3 visibility comparison and positive control",
+      "CHECKED Deterministic proof inventory, linked equations, compiled JavaScript, witnesses and verdicts in two clean directories"
+    ]
+  },
+  "closure_id": "langasg-voting-20261220-r1",
+  "correspondence": {
+    "ambiguous_objects": 0,
+    "mapped_objects": 809,
+    "required_objects": 809,
+    "unmapped_objects": 0
+  },
+  "decision": {
+    "manual_override_allowed": false,
+    "valid_states": [
+      "VERIFIED",
+      "BLOCKED",
+      "INFRASTRUCTURE_FAILURE"
+    ]
+  },
+  "dependencies": {
+    "trusted": [
+      "host",
+      "lean",
+      "runtime",
+      "verifiers",
+      "storage",
+      "time",
+      "scope"
+    ],
+    "undeclared": [],
+    "verified": [
+      "Voting",
+      "ReviewTime",
+      "ReviewRace",
+      "ReviewErase",
+      "Bridge",
+      "Schedules",
+      "Regression",
+      "Rebuild"
+    ]
+  },
+  "determinism": {
+    "digests": [
+      "71615658847fbeeae21b386dcfd47240d0c047ef6b75290caceef0e1ade4ef6a",
+      "71615658847fbeeae21b386dcfd47240d0c047ef6b75290caceef0e1ade4ef6a",
+      "71615658847fbeeae21b386dcfd47240d0c047ef6b75290caceef0e1ade4ef6a"
+    ],
+    "required": true,
+    "status": "PASS"
+  },
+  "infrastructure_errors": [],
+  "input_root_hash": "050e4e059e80c56478a6046a4c5251b13e95a698cf0817f086a24a7a783d858e",
+  "provenance": {
+    "fully_bound": 8,
+    "orphan_claims": 0,
+    "public_claims": 8
+  },
+  "schema_version": "1.0",
+  "status": "VERIFIED",
+  "theorems": 40,
+  "timestamp": "2026-12-21T02:49:47.999042+00:00",
+  "witnesses": {
+    "invalid": 0,
+    "required": 3,
+    "unit": "paired before/after schedules",
+    "valid": 3
+  }
+}
