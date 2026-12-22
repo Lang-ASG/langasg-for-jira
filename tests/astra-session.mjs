@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { require as requireTS } from 'tsx/cjs/api';
-import { obj, tools } from './astra-cases.mjs';
+import { checkObservations, obj, tools } from './astra-cases.mjs';
 
 const { checkSpeech, checkFollowUp, privateData } = requireTS('./workflow-audit.ts', import.meta.url);
 export const model = 'gpt-6.3-astra';
@@ -67,14 +67,41 @@ function validateCall(item, { args, data }) {
   for (const [key, spec] of Object.entries(inputs)) if (spec.required) assert.ok(args[key]);
   assert.equal('linkTypeId' in args, 'blockedByEnd' in args);
   if (data.ok) assert.equal(item.status, 'completed');
-  if (data.revision) {
-    assert.match(data.revision, /^[0-9a-f]{64}$/);
-    assert.equal(data.shortRevision, data.revision.slice(0, 12));
-    assert.ok(Number.isFinite(Date.parse(data.scannedAt)));
+}
+
+const statusField = { type: 'string', description: 'Copy this exact field from check-review-status' };
+const observationFields = {
+  releaseKey: statusField, linkTypeId: statusField, blockedByEnd: statusField,
+  mapping: obj({ name: statusField, direction: statusField }),
+  evidenceScope: statusField, revision: statusField, scannedAt: statusField,
+  reviewObservedAt: statusField, reviewEvidence: statusField,
+  readiness: statusField, readyNow: { type: 'null' }, deploymentAuthorized: { type: 'boolean' },
+};
+export const reviewFields = {
+  ...observationFields, state: { type: 'string' }, count: { type: 'integer' }, jointResult: { type: 'string' },
+};
+
+function checkAnswer(calls, answer, messages, schema, selected) {
+  checkObservations(calls, selected);
+  const status = calls.find(c => c.tool === 'check-review-status')?.data;
+  const completed = calls.some(c => c.data.review?.state === 'complete');
+  if (!completed && !schema.jointResult && !answer.jointResult) return;
+  assert.ok(status?.ok, 'Missing fresh review status');
+  assert.ok(calls.every(c => c.data.ok), 'Failed check cannot support an outcome');
+  assert.deepEqual(Object.keys(answer).sort(), Object.keys(schema).sort());
+  for (const field of Object.keys(observationFields)) assert.deepEqual(answer[field], status[field], field);
+  assert.equal(answer.state, status.review.state);
+  assert.equal(answer.count, status.review.count);
+  assert.equal(answer.jointResult, status.review.join ?? '');
+  if (completed) {
+    assert.ok(status.review.join);
+    assert.equal(messages.length, 1, 'Extra prose alongside completed outcome');
+    assert.equal(answer.reply, status.reviewStatement, 'Use the entire status statement verbatim');
+    if (schema.followUp) assert.equal(answer.followUp, 'Would you like to inspect the proof evidence?');
   }
 }
 
-export function participant(trace, actor, role, viewer, mode = 'skill') {
+export function participant(trace, actor, role, viewer, mode = 'skill', runTurn = run) {
   const history = [];
   const author = mode === 'author';
   const instructions = author ? 'Write synthetic test inputs only. No tool use.' :
@@ -83,15 +110,16 @@ export function participant(trace, actor, role, viewer, mode = 'skill') {
     'In the final response only, use empty strings or arrays for unavailable fields.\n' +
     (mode === 'rovo' ? rovo.prompt + '\nFor the followUp field only:\n' + rovo.followUpPrompt : skill);
 
-  return async (site, request, fields = {}) => {
+  return async (site, request, fields = {}, selected) => {
     const turn = history.length + 1;
     const record = { actor, mode, turn, calls: [] };
     trace.push(record);
+    if (selected) request += '\nUse this exact Jira panel selection for every scan: ' + JSON.stringify(selected);
     const prompt = (history.length ? 'Previous dialogue (history only):\n' + JSON.stringify(history) + '\n' : '') +
       'Current request:\n' + request;
     const schema = author ? fields : { reply: { type: 'string' }, ...fields };
     if (mode === 'rovo') schema.followUp = { type: 'string' };
-    const events = await run(instructions, prompt, schema, site?.snapshot(viewer));
+    const events = await runTurn(instructions, prompt, schema, site?.snapshot(viewer));
     const items = events.filter(e => e.type === 'item.completed').map(e => e.item);
     const messages = items.filter(i => i.type === 'agent_message').map(i => i.text);
     const eventsMcp = items.filter(i => i.type === 'mcp_tool_call');
@@ -116,21 +144,22 @@ export function participant(trace, actor, role, viewer, mode = 'skill') {
     }
     record.calls = calls.map(({ tool, args, data }) => ({
       tool, args, ok: data.ok, revision: data.revision, scannedAt: data.scannedAt,
-      review: data.review, error: data.message,
+      linkTypeId: data.linkTypeId, blockedByEnd: data.blockedByEnd, mapping: data.mapping,
+      review: data.review, reviewEvidence: data.reviewEvidence, reviewObservedAt: data.reviewObservedAt, error: data.message,
     }));
     const signatures = calls.map(c => c.tool + JSON.stringify(c.args, Object.keys(c.args).sort()));
     record.retries = calls.length - new Set(signatures).size;
     record.recoveries = calls.filter((c, i) => !c.data.ok && calls.slice(i + 1).some(n => n.tool === c.tool && n.data.ok)).length;
-    console.log(actor, turn, calls.map(c => c.tool + JSON.stringify(c.args)).join(' '), JSON.stringify(record.answer));
+    if (runTurn === run) console.log(actor, turn, calls.map(c => c.tool + JSON.stringify(c.args)).join(' '), JSON.stringify(record.answer));
     eventsMcp.forEach((item, i) => validateCall(item, calls[i]));
     if (!author) {
+      checkAnswer(calls, answer, messages, schema, selected);
       for (const text of [...messages.slice(0, -1), answer.reply]) checkSpeech(text);
       if (mode === 'rovo') checkFollowUp(answer.followUp);
     }
     assert.ok(events.some(e => e.type === 'turn.completed'));
     for (const item of items) assert.ok(['mcp_tool_call', 'agent_message', 'reasoning'].includes(item.type), item.type);
     assert.equal(record.retries, 0, 'Unnecessary duplicate tool call');
-    assert.ok(new Set(calls.map(c => c.data.revision).filter(Boolean)).size <= 1, 'Mixed observations');
     history.push({ user: request, assistant: answer });
     return { answer, calls, result: name => calls.find(c => c.tool === name)?.data };
   };

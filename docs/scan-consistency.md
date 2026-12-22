@@ -8,6 +8,12 @@ Both issue passes use [Get issue](https://developer.atlassian.com/cloud/jira/pla
 
 The [adapter](../src/jira.ts) checks declared and received byte counts against 1 MiB per issue before JSON parsing. Forge may already have buffered the response. This check bounds input to the parser. A review revision binds one SHA-256 digest over issue IDs and their change evidence. Neither the UI nor voting storage receives raw changelog entries. An unrelated history edit can therefore require a fresh review. A fixed or incomplete view of history can hide a real edit.
 
+### Embedded references in v2.2.1
+
+The scanner compares selected link labels with the confirmed catalog. Any supplied status ID, name or category key must agree with the directly read blocker. Omitted fields cannot establish clearance. Conflicting names, including localization differences, can cause a conservative refusal.
+
+A nonblocking reference can describe an issue that will only be discovered later. The scanner streams these incidental observations into a single digest per source issue, preserving the order Jira returned. Validation checks observed targets by both key and ID against the directly read issues. It compares the digest even for targets that were unknown during discovery. Reordering or changing incidental evidence can therefore require a fresh scan. Selected blocker targets still compare as maps. This never schedules an extra request or adds a target to the graph. The digest stays local to the scan. [Regression cases](../tests/red-team-core.test.ts) include a transitive blocker, a stale key and a missing key.
+
 ## Bounded replay
 
 Run `npx --no-install tsx --test tests/scan-consistency.test.ts` or `npm test`. The [test](../tests/scan-consistency.test.ts) exercises the production scanner and planner with synthetic Jira responses. An open release has two blockers A and B with a shared prerequisite that stays Done. The release, mapping and reviewers stay fixed.

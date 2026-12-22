@@ -217,7 +217,9 @@ test('a symmetric link type cannot produce a proof in either direction', () => {
 test('instructions in a summary stay in the text fields and leave structured planning unchanged', () => {
   function scan(scenario: string) {
     const [, result] = exchange(scenario, initialize(), ready, call(1, 'explain-release'));
-    const { summary, issues, scannedAt, ...plan } = answer(result);
+    const { summary, issues, scannedAt, reviewObservedAt, reviewStatement, ...plan } = answer(result);
+    assert.equal(reviewStatement, `Observed blocked for ${plan.releaseKey} on visible revision ${plan.revision} ` +
+      `(Jira scan ${scannedAt}, review read ${reviewObservedAt}). Current readiness is unverified. No deployment is authorized.`);
     assert.equal(issues.find((i: { key: string }) => i.key === release.releaseKey).summary, summary);
     return { summary, plan };
   }

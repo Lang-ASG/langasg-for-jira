@@ -27,6 +27,7 @@ VERIFIERS = {
     "lean": [], "bridge": [V / "observations.ts"], "replay": [V / "races.ts", V / "repair.patch"],
     "boundary": [Path("scripts/check-boundary.py"), Path("verification/boundary.ts"),
                  Path("verification/LangASG.lean")],
+    "freshness": [Path("scripts/check-freshness.py")],
     "regression": list(map(Path, TESTS)), "compare": []
 }
 
@@ -156,11 +157,25 @@ def boundary(wd, claim, output):
     return {"axiom_reports": expected[:-1], "artifact": generated.name, "sha256": digest(generated.read_bytes())}
 
 
+def freshness(wd, claim):
+    source = (wd / claim["source"]).read_text()
+    names = []
+    for ns in ("Audit", "ReviewFreshness"):
+        body = source.split("namespace " + ns + "\n", 1)[-1].split("end " + ns, 1)[0]
+        names.extend(ns + "." + n for n in re.findall(r"^theorem (\w+)", body, re.M))
+    require(names == claim["theorems"] and len(set(names)) == 17, "UNMAPPED_IMPLEMENTATION_OBJECT freshness")
+    log = execute(wd, [sys.executable, "scripts/check-freshness.py"])
+    expected = [f"'{name}' does not depend on any axioms" for name in names]
+    expected.append("4 audit countermodels and 13 freshness theorems checked without axioms.")
+    require(log.splitlines() == expected, "VERIFIER_FAILURE " + log)
+    return {"axiom_reports": expected[:-1]}
+
+
 def regression(wd):
     tests = [str(Path("build") / Path(t).with_suffix(".js")) for t in TESTS]
     log = execute(wd, ["node", "--test", "--test-reporter=tap", *tests])
     control = "# Z3 blind review mismatch unsat over 1521 observation pairs, private receipt control sat"
-    for check in ("# tests 68", "# pass 68", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0", control):
+    for check in ("# tests 99", "# pass 99", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0", control):
         require(check in log.splitlines(), "VERIFIER_FAILURE " + check)
     require("Warning:" not in log, "VERIFIER_FAILURE test warning")
     return {"tap": sorted(s for s in log.splitlines() if s.startswith("ok ")), "control": control}
@@ -186,6 +201,8 @@ def build(wd, frozen, output=None):
             results[name] = schedules(wd, claim)
         elif verifier == "boundary":
             results[name] = boundary(wd, claim, output)
+        elif verifier == "freshness":
+            results[name] = freshness(wd, claim)
         elif verifier == "regression":
             results[name] = regression(wd)
         else:

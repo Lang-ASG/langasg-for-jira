@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { init, killThreads } from 'z3-solver';
@@ -64,6 +65,16 @@ async function collect() {
             assert.deepEqual(scan.review, joined
               ? { state: 'complete', count: 2, join: joined.join }
               : { state: 'waiting', count: filled.length });
+            // Verify the complete projection before abstracting the two clock
+            // readings and the independent random UUID across histories.
+            const { review, reviewEvidence, reviewObservedAt, reviewStatement, scannedAt, ...rest } = scan;
+            assert.equal(new Date(reviewObservedAt!).toISOString(), reviewObservedAt);
+            assert.equal(reviewStatement, `Observed ${review!.join ?? review!.state} for ${scan.releaseKey} on visible revision ${scan.revision} ` +
+              `(Jira scan ${scannedAt}, review read ${reviewObservedAt}). Current readiness is unverified. No deployment is authorized.`);
+            assert.equal(reviewEvidence, createHash('sha256').update(JSON.stringify([
+              'langasg/aggregate/v1', initial.revision, roundId ?? null, review,
+            ])).digest('hex'));
+            return { ...rest, review };
           } else assert.ok(!('review' in scan));
           return stable;
         });

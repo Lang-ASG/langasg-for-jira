@@ -35,7 +35,7 @@ export function Start({ issue, change, analyze, demo, error, suggestions = [], o
   return <div className="start">
     <div className="intro">
       <h1>Plan your release</h1>
-      <p>See which issues you can work on now, what they’ll unblock and who needs to review.</p>
+      <p>See which issues appeared actionable in a Jira scan, what they could unblock and who needs to review.</p>
       <form onSubmit={event => { event.preventDefault(); analyze(); }}>
         <label htmlFor="issue">Release issue key</label>
         <div className="search">
@@ -119,9 +119,9 @@ export function Help({ close }: { close: () => void }) {
     <h3>Explore without making changes</h3>
     <p>Click any actionable node in the graph or choose Assume Done to test one completion at a time. Inspect plan shows why identical pure checks can share results—formally verified with Lean 4 and Z3—while human reviews always stay separate.</p>
     <h3>Collect two independent reviews</h3>
-    <p>The assignee and reporter vote on the same observed revision. Their choices stay private until both vote. A receipt records a decision. Refresh to check whether both approvals match the new scan.</p>
+    <p>The assignee and reporter vote on the same observed revision. Their choices stay private until both vote. A receipt records a decision. Even two matching approvals cannot establish current readiness. Check Jira before acting.</p>
     <p>Jira can change between reads or after the last read. Even matching scans can miss a change that was undone. Always follow your usual release checks.</p>
     <h3>Ask Rovo &amp; MCP</h3>
-    <p>Use the LangASG Release Guide in Rovo (or via Atlassian MCP) to ask which blockers to finish first, simulate completing a task, or check review readiness—strictly read-only under your Jira permissions.</p>
+    <p>Use the LangASG Release Guide in Rovo or via Atlassian MCP to explore blockers, simulate completing a task or check recorded reviews. These tools read only what your Jira account can see. Compare the full revision and review evidence before using a result.</p>
   </Dialog>;
 }

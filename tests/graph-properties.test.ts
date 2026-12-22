@@ -76,7 +76,7 @@ function oracle(edges: number[][], initial: number) {
   const reviewOpen = initial === allWork;
   return {
     clear, whatIf, actionable: whatIf.map(item => item.assumeDone), reviewOpen,
-    path: { longestChain, steps, remainingCount, reviewOpenNow: reviewOpen },
+    path: { longestChain, steps, remainingCount, observedGateOpen: reviewOpen },
   };
 }
 

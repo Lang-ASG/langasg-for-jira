@@ -64,6 +64,7 @@ const tools = modules['rovo:mcp'][0].tools.map((name: string) => {
 
 // Minimal line-delimited JSON-RPC for this local fixture, never a Forge entrypoint.
 async function serve() {
+  process.env.LANGASG_CONFIRMATION_SECRET = 'test-only-'.repeat(4);
   process.env.LANGASG_LIVE_VOTING = String((await fixture).voting);
   const versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
   let initialized = false;

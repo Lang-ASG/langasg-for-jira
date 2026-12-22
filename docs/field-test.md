@@ -24,7 +24,7 @@ Use the [installed-site checklist](acceptance.md#installed-site-acceptance-check
 | --- | --- |
 | Restricted visibility | One profile can see all four issues. The other cannot see one branch. Confirm the limited search, graph, revision and aggregate outputs. Denying a known read clears the previous result. Approvals from different revisions never combine. |
 | Blind decision and retry | After restoring equal permissions, both profiles see the same revision. The first choice is visible only to its author. Verify aggregate-only tool responses, a same-choice retry, a conflicting retry and the ordered split. |
-| Overlap and stale confirmation | On fresh evidence, synchronize two confirmations. Check one joined round, reload both profiles, then change the evidence while a confirmation is open. The old confirmation must fail. |
+| Overlap and stale confirmation | On fresh evidence, synchronize two confirmations. On two empty views expect one save and one request to refresh. Confirm the same round after refreshing the second profile. Then change the evidence while a confirmation is open. The old confirmation must fail. |
 | Installation boundary | Compare two authorized installations with equivalent issue data. A saved ballot in one must leave the other unchanged. Separate revision hashes alone are insufficient. |
 | Erasure and expiry | Verify an authorized test-account change is reported by the scheduled job, both receipts disappear and a fresh round starts empty. Observe seven-day logical expiry and record physical removal separately. |
 | Closeout | Disable development voting and redeploy. Check the flag, release state and cleanup progress. Record version, time and anonymized results without names, account IDs, choices, access tokens or raw requests. |

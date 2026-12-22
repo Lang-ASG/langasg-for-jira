@@ -56,5 +56,5 @@ export function criticalPath(snapshot: Snapshot, baseline: Plan) {
     steps.push({ step, finish, summary, newlyActionable, opensReview: next.reviewOpen });
     current = next;
   }
-  return { longestChain, steps, remainingCount, reviewOpenNow: baseline.reviewOpen };
+  return { longestChain, steps, remainingCount, observedGateOpen: baseline.reviewOpen };
 }

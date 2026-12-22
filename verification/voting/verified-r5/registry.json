@@ -1,0 +1,118 @@
+{
+  "boundary": {
+    "classes": [
+      "PROVED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "scripts/check-boundary.py": "cf4b0299e41212b3dc2d56c87c2818c5228fa758a7737ae2373bbfbe464f1d55",
+      "verification/LangASG.lean": "a8244c3a4b5ac80e274e295f3cb378b724de2fd3bc3d1bbfa4c8a137ecf434fd",
+      "verification/boundary.ts": "349f6b75c35f9ef413add4e39cc8c4f05ae6cdfe51065ccbd60af9829e625692",
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80"
+    },
+    "sha256": "0da25e0e390be7fabc1043150ff1f823bf58fcff57ab3b9add01dd6d005f386d"
+  },
+  "bridge": {
+    "classes": [
+      "CHECKED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80",
+      "verification/voting/observations.ts": "e10eea93c249235a2b460802c48830b51f20f06a80a244e727af752550ad190d"
+    },
+    "sha256": "20d96141d1aa742ffc0ac40eb937e83bd844ddc3facc106a40724c6b83dc0366"
+  },
+  "compare": {
+    "classes": [
+      "CHECKED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80"
+    },
+    "sha256": "1e2a0ef9c1377e35ebe5a98b2a393ae29521f9c8e340edf581465e3e27ee79b9"
+  },
+  "freshness": {
+    "classes": [
+      "PROVED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "scripts/check-freshness.py": "40cc68cf6fadb85aef6db202aadb3b318c1e83b5890835d4ef0dcfb8451f117a",
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80"
+    },
+    "sha256": "b7ae98e647e02122d4f06dd4a938074663de6f668c50257a4eecf40e038c0a6d"
+  },
+  "lean": {
+    "classes": [
+      "PROVED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80"
+    },
+    "sha256": "1e2a0ef9c1377e35ebe5a98b2a393ae29521f9c8e340edf581465e3e27ee79b9"
+  },
+  "regression": {
+    "classes": [
+      "TESTED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "tests/approval-boundary.test.ts": "9f37c686ccd337442067affd0f9295a28216f7a8c211200ac0112b82da04fe57",
+      "tests/blind-review-z3.test.ts": "ae512cbe97abf81abcc02dbfeba23c4970e601cff1e0626396a34569b5bcbd4a",
+      "tests/cleanup-race.test.ts": "0aa9d799ada14ca83be0b6277d4d72c7bedc3230e2ba1c2a79635b82b75687f7",
+      "tests/confirmation.test.ts": "effd7ac87c6af630de5cd13979f8279df49a3519b700a2438f0e640100f1f569",
+      "tests/red-team-core.test.ts": "29d50f60b13c9fd3f1b74f73d63a452f643dc32cd2ac334139b3677f6c6f47d3",
+      "tests/release-lifecycle.test.ts": "82436256c2ede4d379ac3b2916686eb82dd8718d673173cfc7d5531e3c634bda",
+      "tests/review.test.ts": "07c984fa277bc60a3edfe481c70dc057a2170957f58d36ef8bf01ac5d0581071",
+      "tests/rollover.test.ts": "82f2f4f992e0725456cff5a48fdd71bece4e2d7c3404d93fdda5170dc179f9b1",
+      "tests/scan-ballot.test.ts": "b78cac4c1766dcd9986bd93660d0be5edc66a4ee20aa4fd488623c4eb51d8af4",
+      "tests/scan-consistency.test.ts": "b51d73d482d173b19adfe99f9d7733eca490d578106b843e760977988ff77e94",
+      "tests/scan-validation.test.ts": "a417d68b9eedfefc2c3b8b67dafd2db1daa77c1e99ebb1c633b5df4f7c6f03b6",
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80"
+    },
+    "sha256": "038e388524fb152126b1908e4bb6093be4b64ce2bc9dd113c431c19660062b96"
+  },
+  "replay": {
+    "classes": [
+      "TESTED"
+    ],
+    "exit_codes": {
+      "block": 1,
+      "infrastructure_failure": 2,
+      "pass": 0
+    },
+    "files": {
+      "verification/voting/check.py": "a479031ac572e8de9cc5bd5cb84ef4006f3675dc53e47f2c21278b2ed8b5db80",
+      "verification/voting/races.ts": "6a5026fc1048e5b64751819c0f5130b7e856d189d4a7dee60be7878dceddb067",
+      "verification/voting/repair.patch": "a92632f09592e53824c6ef63f7466a9e74399c9c9817a54f69eb41076671d00b"
+    },
+    "sha256": "791a2a547de36a6bce6e426baa950a71ab2ade7b7e41e7ede3795a0f8d6ba481"
+  }
+}

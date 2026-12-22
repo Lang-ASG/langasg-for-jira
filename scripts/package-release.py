@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "LangASG-Forge"
 VOTING = "verification/voting"
-RECORD = f"{VOTING}/verified-r3"
+RECORD = f"{VOTING}/verified-r5"
 
 # Keep local credentials, recordings, test output and historical ZIPs out.
 # Always regenerate checksums from the selected files, even on a repack.
@@ -22,7 +22,8 @@ docs/acceptance.md docs/astra-workflows.json docs/checkout.png
 docs/live-verification.md docs/mcp-skill.md docs/verification.txt
 docs/ci.md docs/scan-consistency.md docs/field-test.md docs/release.md .gitattributes
 docs/release-evidence/6037e75178c0/clean-extraction.txt
-e2e/two-reviewers.spec.ts
+e2e/two-reviewers.spec.ts e2e/approval-ui-audit.spec.ts tests/audit-messages.mjs
+scripts/check-freshness.py verification/ReviewFreshness.lean docs/review-freshness.md docs/hardening.md
 scripts/forge-local.cjs scripts/package-release.py scripts/validate.cjs
 tests/fixtures/LangASG-acceptance.json tests/manifest.test.ts e2e/planner.spec.ts
 ui/index.html ui/styles.css ui/vite.config.mts ui/dist/index.html

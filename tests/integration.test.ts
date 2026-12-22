@@ -289,7 +289,16 @@ function scanFields(result: Explanation | ReviewStatus | Failure) {
   assert.equal(shortRevision, revision.slice(0, 12));
   assert.equal(new Date(scannedAt).toISOString(), scannedAt);
   assert.match(verdict, /^[^.?!]+\.$/);
-  return { revision, shortRevision, scannedAt, verdict, evidenceScope: 'observed-revision', readyNow: 'unverified' };
+  const { reviewEvidence, reviewObservedAt, reviewStatement } = result;
+  if (result.review) {
+    assert.match(reviewEvidence!, /^[a-f0-9]{64}$/);
+    assert.equal(new Date(reviewObservedAt!).toISOString(), reviewObservedAt);
+    assert.match(reviewStatement!, /Current readiness is unverified/);
+  }
+  return { revision, shortRevision, scannedAt, verdict, evidenceScope: 'observed-revision', readyNow: null,
+    readiness: 'unverified', deploymentAuthorized: false, mapping: { name: 'Blocks', direction: 'is blocked by' },
+    linkTypeId: '103', blockedByEnd: 'inwardIssue',
+    ...(result.review && { reviewEvidence, reviewObservedAt, reviewStatement }) };
 }
 
 test('Rovo action returns enriched authorized paths, handles blank/null assumeDone, and never leaks pending ballots', async () => {
@@ -477,11 +486,15 @@ test('one skill, agent and MCP module share exactly six GET tools and no externa
   assert.equal(metadata['allowed-tools'], keys.join(' '));
   for (const instructions of [agent.prompt, body]) {
     assert.match(instructions, /review\.join/);
-    assert.match(instructions, /latest (review )?status/);
+    assert.doesNotMatch(instructions, /use the latest (review )?status/i);
+    assert.match(instructions, /expectedReviewEvidence/);
+    assert.match(instructions, /withhold/i);
+    assert.match(instructions, /reviewStatement/);
     assert.match(instructions, /refuse without calling tools/i);
     assert.match(instructions, /never\s+repeat a role or choice/i);
     assert.match(instructions, /never send null/i);
-    assert.match(instructions, /identical arguments unless revisions disagree/);
+    assert.match(instructions, /expectedRevision/);
+    assert.match(instructions, /explicit check/i);
     assert.match(instructions, /visible issues/);
   }
   assert.match(body, /check-review-status.*inspect-plan-proof.*checklist/);
@@ -502,7 +515,12 @@ test('one skill, agent and MCP module share exactly six GET tools and no externa
       assert.equal(action.inputs.limit.required, false);
     } else {
       assert.equal(action.inputs.releaseKey.required, true);
-      for (const name of ['linkTypeId', 'blockedByEnd']) {
+      assert.match(action.description, /Current readiness is unverified/);
+      assert.match(action.description, /No deployment is authorized/);
+      if (key === 'check-review-status' || key === 'explain-release') {
+        assert.equal(action.inputs.expectedReviewEvidence.type, 'string');
+      }
+      for (const name of ['linkTypeId', 'blockedByEnd', 'expectedRevision']) {
         assert.equal(action.inputs[name].type, 'string');
         assert.equal(action.inputs[name].required, false);
       }
@@ -682,7 +700,7 @@ test('critical path replays the diamond without Jira or KVS mutation, including 
   const result = await planCriticalPath(reader, assignee, release);
   assert.ok(result.ok);
   assert.equal(result.remainingCount, 3);
-  assert.equal(result.reviewOpenNow, false);
+  assert.equal(result.observedGateOpen, false);
   assert.deepEqual(result.longestChain, ['PAY-39', 'PAY-40', 'PAY-42']);
   assert.deepEqual(result.steps, [
     { step: 1, finish: 'PAY-39', summary: 'Test migration', newlyActionable: ['PAY-40', 'PAY-41'], opensReview: false },
@@ -701,7 +719,7 @@ test('critical path replays the diamond without Jira or KVS mutation, including 
     const testCase = setup(checkoutGraph(bits));
     const path = await planCriticalPath(testCase.reader, assignee, release);
     assert.ok(path.ok);
-    assert.equal(path.reviewOpenNow, mask === 7);
+    assert.equal(path.observedGateOpen, mask === 7);
     assert.equal(path.remainingCount, bits.split('0').length - 1);
     assert.equal(path.steps.length, path.remainingCount);
     assert.equal(path.steps.filter(s => s.opensReview).length, mask === 7 ? 0 : 1);
@@ -728,7 +746,7 @@ test('critical path separates the longest chain from the next highest-gain compl
   assert.equal(repeat.revision, result.revision);
   data.get('CRM-1')!.fields.status.statusCategory.key = 'done';
   const closed = await planCriticalPath(reader, reporter, input);
-  assert.ok(closed.ok && !closed.reviewOpenNow && closed.steps.every(s => !s.opensReview));
+  assert.ok(closed.ok && !closed.observedGateOpen && closed.steps.every(s => !s.opensReview));
 });
 
 test('proof exposes only reused computations with the same canonical revision as the live page', async () => {

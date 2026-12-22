@@ -50,7 +50,7 @@ test('every checkout simulation predicts a fresh Jira scan without authorizing a
       assert.deepEqual(status.unfinishedBlockers, remainingUnfinished);
       assert.equal(path.steps.length, remainingUnfinished.length);
       assert.deepEqual(proof.counts, acceptance.expectedEvaluations);
-      for (const gate of [after.plan.reviewOpen, status.reviewOpen, path.reviewOpenNow]) {
+      for (const gate of [after.plan.reviewOpen, status.reviewOpen, path.observedGateOpen]) {
         assert.equal(gate, prediction.reviewOpen);
       }
       assert.deepEqual(await service.cast(assignee, vote), { status: 'stale' });

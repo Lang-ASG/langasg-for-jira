@@ -44,6 +44,9 @@ export type CastResult = {
   analysis?: Analysis;
 };
 export interface Analysis extends Graph {
+  confirmation?: string;
+  reviewObservedAt?: string;
+  reviewEvidence?: string;
   source?: 'scan' | 'receipt';
   ok: true; sample: boolean; mapping: Mapping; scannedAt: string; revision: string;
   plan: Plan; review: Review;
@@ -56,4 +59,5 @@ export type LinkOptions = {
 } | Failure;
 export interface IssueOption { key: string; summary: string }
 export type IssueSearch = { ok: true; issues: IssueOption[] } | Failure;
-export const POLICY_VERSION = 'langasg.jira.release.v3';
+export const CONFIRMATION_MS = 5 * 60 * 1000;
+export const POLICY_VERSION = 'langasg.jira.release.v4';

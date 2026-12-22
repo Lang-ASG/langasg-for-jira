@@ -5,23 +5,27 @@ import { Ticket, TicketList } from './shared';
 
 type Data = Graph & { plan: Plan; sample: boolean };
 
-function state({ rootKey, plan }: Data, issue: Issue) {
+function state({ rootKey, plan }: Data, issue: Issue, assumed?: boolean) {
   if (issue.key === rootKey) {
-    if (issue.category === 'done') return 'Closed';
+    if (issue.category === 'done') return 'Closed at scan';
     if (issue.blockers.length === 0) return 'Verify scope';
-    return plan.reviewOpen ? 'Gate open' : 'Blocked';
+    if (assumed) return plan.reviewOpen ? 'Would open' : 'Would stay closed';
+    return plan.reviewOpen ? 'Open at scan' : 'Blocked at scan';
   }
   if (plan.clear[issue.key]) return 'Clear';
   return plan.actionable.includes(issue.key) ? 'Actionable' : 'Blocked';
 }
 
-function reason(data: Data, issue: Issue) {
+function reason(data: Data, issue: Issue, assumed?: boolean) {
   const waiting = issue.blockers.filter(key => !data.plan.clear[key]);
   if (issue.key === data.rootKey) {
-    if (issue.category === 'done') return 'The release is already Done.';
+    if (issue.category === 'done') return 'The release was Done at scan time.';
     if (!issue.blockers.length) return 'No visible blockers. Verify the link type and direction.';
   }
-  if (!waiting.length) return issue.blockers.length ? 'All blockers are clear.' : 'No blockers found.';
+  if (!waiting.length) {
+    if (!issue.blockers.length) return 'No visible blockers found.';
+    return assumed ? 'All visible blockers would be clear.' : 'All visible blockers appeared clear in this scan.';
+  }
   return <>{issue.category === 'done' && 'Done but still blocked. '}Waiting on <TicketList keys={waiting} sample={data.sample}/>.</>;
 }
 
@@ -155,17 +159,18 @@ function Diagram({ data, focused, selected, assumed, onSelect }: {
             className={data.plan.reviewOpen ? 'svg-gate-open' : 'svg-gate-closed'}/>
           <text x={reviewX + 73} y={y - 3} textAnchor="middle" className="node-title">{role} review</text>
           <text x={reviewX + 73} y={y + 15} textAnchor="middle" className="node-muted">
-            {data.plan.reviewOpen ? 'Gate open' : 'Gate closed'}
+            {assumed ? (data.plan.reviewOpen ? 'Would open' : 'Would stay closed') :
+              (data.plan.reviewOpen ? 'Open at scan' : 'Closed at scan')}
           </text>
         </g>;
       })}
       {data.issues.map(issue => {
         const { x, y } = points.get(issue.key)!;
-        const status = state(data, issue);
+        const status = state(data, issue, assumed);
         const root = issue.key === data.rootKey;
         const isAssumed = Boolean(assumed && issue.key === selected);
         const ready = status === 'Actionable';
-        const done = status === 'Clear' || status === 'Gate open';
+        const done = status === 'Clear' || (root && data.plan.reviewOpen);
         const active = focused.has(issue.key) || (!assumed && ready && issue.key === selected);
         const clickable = Boolean(onSelect && !assumed && ready);
         const tone = isAssumed ? 'assumed' : ready ? 'ready' : done ? 'done' : root ? 'root' : 'blocked';
@@ -174,7 +179,7 @@ function Diagram({ data, focused, selected, assumed, onSelect }: {
           'svg-card',
           isAssumed ? 'assumed' : active ? 'active' : ready ? 'ready' : '',
         ].filter(Boolean).join(' ');
-        const stateLabel = isAssumed ? 'Assumed Done' : (root ? 'Release · ' + status : status);
+        const stateLabel = isAssumed ? 'Assumed Done' : (root ? 'Review · ' + status : status);
         return <g key={issue.key} transform={`translate(${x},${y - height / 2})`}
           className={clickable ? 'svg-node clickable' : 'svg-node'}
           tabIndex={clickable ? 0 : undefined}
@@ -215,7 +220,7 @@ export function Dependencies({ data, focused, selected, assumed, onSelect }: {
     <div className="panel-heading row spread">
       <div>
         <h2>Dependency paths</h2>
-        <p className="small">{data.issues.length} issues · Solid arrows show blockers. Dashed arrows lead to review.{interactive && !table && ' Click an actionable card to explore it.'}</p>
+        <p className="small">{assumed ? 'Simulation' : 'At scan time'} · {data.issues.length} issues · Solid arrows show blockers. Dashed arrows lead to review.{interactive && !table && ' Click an actionable card to explore it.'}</p>
       </div>
       <div className="segment" role="group" aria-label="Dependency view">
         <button aria-pressed={!table} onClick={() => setTable(false)}><GitFork/>Graph</button>
@@ -224,15 +229,15 @@ export function Dependencies({ data, focused, selected, assumed, onSelect }: {
     </div>
     {table ? <div className="scroll" tabIndex={0} role="region" aria-label="Dependency table">
       <table aria-label="Issues and reasons">
-        <thead><tr><th>Issue</th><th>Jira status</th><th>Plan</th><th>Reason</th></tr></thead>
+        <thead><tr><th>Issue</th><th>Jira status</th><th>{assumed ? 'Simulation' : 'At scan time'}</th><th>Reason</th></tr></thead>
         <tbody>{data.issues.map(issue => {
-          const planState = state(data, issue);
+          const planState = state(data, issue, assumed);
           const isAssumed = Boolean(assumed && issue.key === selected);
           return <tr key={issue.id} className={focused.has(issue.key) || isAssumed ? 'marked' : ''}>
             <th scope="row"><Ticket issueKey={issue.key} sample={data.sample}/> {issue.summary}</th>
             <td>{issue.status}</td>
             <td>{isAssumed ? 'Assumed Done' : planState}</td>
-            <td>{reason(data, issue)}</td>
+            <td>{reason(data, issue, assumed)}</td>
           </tr>;
         })}</tbody>
       </table>

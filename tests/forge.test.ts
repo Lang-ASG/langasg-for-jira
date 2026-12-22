@@ -97,6 +97,12 @@ const checkoutScan = [typesRoute, ...checkoutPass, typesRoute, ...checkoutPass];
 
 function enableVoting(t: TestContext) {
   const previous = process.env.LANGASG_LIVE_VOTING;
+  const savedSecret = process.env.LANGASG_CONFIRMATION_SECRET;
+  t.after(() => {
+    if (savedSecret === undefined) delete process.env.LANGASG_CONFIRMATION_SECRET;
+    else process.env.LANGASG_CONFIRMATION_SECRET = savedSecret;
+  });
+  process.env.LANGASG_CONFIRMATION_SECRET = 'test-only-'.repeat(4);
   process.env.LANGASG_LIVE_VOTING = 'true';
   t.after(() => {
     if (previous === undefined) delete process.env.LANGASG_LIVE_VOTING;

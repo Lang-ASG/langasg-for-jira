@@ -10,7 +10,7 @@ const a = 'PAY-40', b = 'PAY-41';
 type State = [boolean, boolean];
 
 async function replay(schedule: 'stable' | 'aba' | 'late') {
-  const { data, reader, service, store, types } = setup(checkoutGraph('111'));
+  const { data, reader, guarded: service, store, types } = setup(checkoutGraph('111'));
   const first = await service.analyze(assignee, analyzeInput);
   assert.ok(first.ok && first.plan.reviewOpen);
   assert.equal(first.source, 'scan');
@@ -20,7 +20,7 @@ async function replay(schedule: 'stable' | 'aba' | 'late') {
     'PAY-42': [a, b], [a]: ['PAY-39'], [b]: ['PAY-39'], 'PAY-39': [],
   });
   const ballot = { ...analyzeInput, revision: first.revision, choice: 'APPROVE' };
-  const one = await service.cast(assignee, ballot);
+  const one = await service.cast(assignee, { ...ballot, confirmation: first.confirmation });
   assert.equal(one.status, 'saved');
   assert.equal(one.receipt?.choice, 'APPROVE');
   assert.equal(one.analysis?.source, 'receipt');
@@ -99,7 +99,7 @@ async function replay(schedule: 'stable' | 'aba' | 'late') {
     return put(key, value, ttl, policy);
   };
 
-  const two = await service.cast(reporter, { ...ballot, roundId });
+  const two = await service.cast(reporter, { ...ballot, roundId, confirmation: second.confirmation });
   const pass = ['catalog', 'PAY-42', a, b, 'PAY-39'];
   assert.deepEqual(calls, [...pass, ...pass]);
   assert.equal(two.status, 'saved');

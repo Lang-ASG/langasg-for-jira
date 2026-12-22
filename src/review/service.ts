@@ -1,3 +1,4 @@
+import { inWindow, type AdmissionWindow } from './confirmation';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { NeedsAuthenticationError } from '@forge/api';
@@ -47,7 +48,7 @@ export function reviewService(store: Store, now = Date.now) {
     return round;
   }
 
-  async function current(snapshot: Snapshot, claim: boolean): Promise<ActiveRound | undefined> {
+  async function current(snapshot: Snapshot, claim: boolean, window?: AdmissionWindow): Promise<ActiveRound | undefined> {
     const manifest = manifestOf(snapshot);
     const prefix = ROUND_PREFIX + revisionOf(snapshot) + ':';
     const opened = now();
@@ -59,6 +60,10 @@ export function reviewService(store: Store, now = Date.now) {
       readRound(key, bucket, manifest),
     ]);
     // An existing rolling round stays authoritative across a week rollover.
+    // A signed observation of an empty slot may only create its own round.
+    // Never attach it to a competing claim, even across a week boundary.
+    const creating = claim && !!window;
+    if (creating && (prior || active || !inWindow(window, now()))) return;
     if (prior) return { key: previous, round: prior };
     if (active) return { key, round: active };
     if (!claim || Math.floor(now() / WEEK) !== bucket) return;
@@ -77,11 +82,13 @@ export function reviewService(store: Store, now = Date.now) {
           fence.createdAt < bucket * WEEK - SKEW || fence.expiresAt < bucket * WEEK + SKEW ||
           fence.expiresAt <= now()) {
         const winner = await readRound(previous, bucket - 1, manifest);
+        if (creating && winner) return;
         if (winner) return { key: previous, round: winner };
         throw new Error('Could not exclude a delayed review claim');
       }
     }
 
+    if (!inWindow(window, now())) return;
     const candidate: Round = { id: randomUUID(), manifest, opened, deadline: opened + WEEK };
     // Both a conflict and a lost acknowledgement require reading the winner.
     try {
@@ -91,6 +98,7 @@ export function reviewService(store: Store, now = Date.now) {
       readRound(previous, bucket - 1, manifest),
       readRound(key, bucket, manifest),
     ]);
+    if (creating && (priorWinner || winner?.id !== candidate.id)) return;
     if (priorWinner) return { key: previous, round: priorWinner };
     if (!winner) throw new Error('Could not verify round');
     return { key, round: winner };
@@ -154,18 +162,18 @@ export function reviewService(store: Store, now = Date.now) {
   }
 
   async function cast(snapshot: Snapshot, plan: Plan, revision: string, choice: Choice,
-                      expectedRoundId?: string): Promise<CastResult & { recordedRoundId?: string }> {
+                      expectedRoundId?: string, window?: AdmissionWindow): Promise<CastResult & { recordedRoundId?: string }> {
     try {
-      if (revision !== revisionOf(snapshot)) return { status: 'stale' };
+      if (!inWindow(window, now()) || revision !== revisionOf(snapshot)) return { status: 'stale' };
       const role = roleOf(snapshot);
       if (!role || !isChoice(choice) || reviewBlocker(snapshot, plan)) return { status: 'forbidden' };
-      const active = await current(snapshot, expectedRoundId === undefined);
+      const active = await current(snapshot, expectedRoundId === undefined, window);
       if (!active || (expectedRoundId !== undefined && active.round.id !== expectedRoundId)) {
         return { status: 'stale' };
       }
       const { round } = active;
       const time = now();
-      if (time >= round.deadline) return { status: 'stale' };
+      if (time >= round.deadline || !inWindow(window, time)) return { status: 'stale' };
       const key = ballotKey(round.id, role);
       const ballot: Ballot = { choice, at: new Date(time).toISOString(), deadline: round.deadline };
       let saved = false;

@@ -1,0 +1,118 @@
+{
+  "bindings": {
+    "Equations.lean": "fd206671c043c78a23ed07190276158968d55e33eafb8318a223ae42e0e7e949",
+    "Replay.lean": "208e83fa699df4328b7c3a5749717fd9baecd33df0b080a24206c8eaffcb0fdc",
+    "claims.json": "b17a876bfc3ee6af35e9bc9c6a58ef928a18b8c7045c8233c0836e077171238e",
+    "evidence.json": "aadff37f06b338a8d69443382b96533abac12cc846aa2c25a06366f2f9645992",
+    "manifest.json": "266f2bb1cb688c11182c93a4eb8c57fa5ffd2dd7651bc5e3be53a1f9046123e7",
+    "provenance.json": "c8d6c6af26fa509d39b9c91be56fb94fa5b6523c8a86661ebc6532749f66deb8",
+    "registry.json": "997e52b2786f9368de427920aea60730655799fd6fea418fefeb965b2788ef6f"
+  },
+  "blocking_reasons": [],
+  "builds": {
+    "passed": 2,
+    "required": 2
+  },
+  "claims": {
+    "blocked": 0,
+    "passed": 10,
+    "total": 10,
+    "unresolved": 0
+  },
+  "closure_boundary": {
+    "excluded_surface": [
+      "Global equivalence between TypeScript and Lean",
+      "Unenumerated interleavings of Jira, KVS, clocks, failures and cleanup",
+      "Side channels, arbitrary Jira text and agent prose",
+      "Real tenant identity, consent, storage consistency, retention, privacy reporting cadence, availability and operational readiness",
+      "Future revisions, old live development build, production and public distribution"
+    ],
+    "interpretation": "Only the frozen finite claims under the stated trust assumptions.",
+    "trusted_surface": {
+      "host": "Local OS, hardware, filesystem, Python standard library including SHA-256 and GNU patch. No adversarial changes during execution.",
+      "lean": "Lean 4.37.1 elaborator, kernel, Std and axiom reporting. Closed equations checked by kernel reduction.",
+      "runtime": "Node, TypeScript and installed dependencies from package-lock.json including Forge libraries and Z3. Installed npm tree is trusted, not rebuilt. Tool versions are recorded.",
+      "scope": "Authoritative authenticated identity, validated observations without an assumption of current readiness, eligibility inputs, correct revision and installation binding, valid choice parsing and round selection are inputs to the core model. Lost acknowledgements and stale reads are separate fixture checks. Authentic confirmation issuance, request dispatch order, monotonic elapsed time and faithful rendering are inputs to the freshness model.",
+      "storage": "Conditional insert and point reads are linearizable. UUIDs are unique. Transaction deletes are atomic. No premature expiry or external writes. No physical eviction or reuse between a locked UUID check and delete commit. Lease covers acquisition through commit, strictly under one hour.",
+      "time": "Exact integer milliseconds in supported Date range. Storage time nondecreasing and within 300000 ms of local time. No backward jumps before opening. Seals survive the 600000 ms overlap from insertion. A surviving round has immutable, unexpired receipts.",
+      "verifiers": "check.py, the observation encoder, check-boundary.py and its TypeScript replay, check-freshness.py, identity normalization, schedule drivers, fixtures, tests and claim definitions. The bridge covers concrete executions only."
+    },
+    "verified_surface": [
+      "PROVED Authorization, first valid vote per role, retry behavior, context isolation, dual control and ballot projections",
+      "PROVED Rolling bucket coverage, observed winner, strict expiry and TTL arithmetic",
+      "PROVED Exclusion of delayed competing claims and a consistent pair for monotone receipts in either read order",
+      "PROVED Replacement safety under a held cleanup lease and a concrete unguarded loss",
+      "CHECKED Concrete cast, stored slots, page and aggregate review fields reduce to their Lean specifications",
+      "TESTED Each of three interleavings reproduces the original failure and the specified repaired result",
+      "PROVED Approval binds two distinct votes to a cleared observed revision. Present readiness requires extra evidence. Stable, invisible ABA and late-edit service traces agree with the Lean witnesses.",
+      "PROVED Four countermodels and conditional UI ordering, conservative expiry, changed outcomes, unverified readiness and signed confirmation admission rules in the model",
+      "TESTED Voting, lifecycle, cleanup, rollover and bounded scan and receipt fixtures, plus Z3 visibility comparison and positive control and confirmation and embedded evidence regressions",
+      "CHECKED Deterministic proof inventory, linked equations, compiled JavaScript, witnesses and verdicts in two clean directories"
+    ]
+  },
+  "closure_id": "langasg-voting-20261222-r5",
+  "correspondence": {
+    "ambiguous_objects": 0,
+    "mapped_objects": 818,
+    "required_objects": 818,
+    "unmapped_objects": 0
+  },
+  "decision": {
+    "manual_override_allowed": false,
+    "valid_states": [
+      "VERIFIED",
+      "BLOCKED",
+      "INFRASTRUCTURE_FAILURE"
+    ]
+  },
+  "dependencies": {
+    "trusted": [
+      "host",
+      "lean",
+      "runtime",
+      "verifiers",
+      "storage",
+      "time",
+      "scope"
+    ],
+    "undeclared": [],
+    "verified": [
+      "Voting",
+      "ReviewTime",
+      "ReviewRace",
+      "ReviewErase",
+      "Bridge",
+      "Schedules",
+      "ApprovalBoundary",
+      "ReviewFreshness",
+      "Regression",
+      "Rebuild"
+    ]
+  },
+  "determinism": {
+    "digests": [
+      "6adc7fbe0a32ee6bd03943f78d528704a7f5dc67298918a34b5f8849bdf9033e",
+      "6adc7fbe0a32ee6bd03943f78d528704a7f5dc67298918a34b5f8849bdf9033e",
+      "6adc7fbe0a32ee6bd03943f78d528704a7f5dc67298918a34b5f8849bdf9033e"
+    ],
+    "required": true,
+    "status": "PASS"
+  },
+  "infrastructure_errors": [],
+  "input_root_hash": "6320b91d20d9f406b91dfd478dd8cf738541056d108662ff47fec99541c3b1f0",
+  "provenance": {
+    "fully_bound": 10,
+    "orphan_claims": 0,
+    "public_claims": 10
+  },
+  "schema_version": "1.0",
+  "status": "VERIFIED",
+  "theorems": 67,
+  "timestamp": "2026-12-22T18:42:48.421159+00:00",
+  "witnesses": {
+    "invalid": 0,
+    "required": 3,
+    "unit": "paired before/after schedules",
+    "valid": 3
+  }
+}

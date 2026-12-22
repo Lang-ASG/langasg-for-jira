@@ -28,7 +28,9 @@ test('neither a receipt nor a fresh matching scan asserts current readiness', as
     assert.ok(result.ok);
     assert.equal(result.revision, first.revision);
     assert.equal(result.evidenceScope, 'observed-revision');
-    assert.equal(result.readyNow, 'unverified');
+    assert.equal(result.readyNow, null);
+    assert.equal(result.readiness, 'unverified');
+    assert.equal(result.deploymentAuthorized, false);
   }
 });
 

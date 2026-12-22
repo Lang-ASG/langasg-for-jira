@@ -1,9 +1,10 @@
 import Resolver from '@forge/resolver';
 import { caller, jira } from './jira';
-import { releases } from './releases';
+import { confirmedReleases } from './releases';
 import { cast, review, cleanup } from './review';
 
-const service = releases(jira, { cast, review }, process.env.LANGASG_LIVE_VOTING === 'true');
+const service = confirmedReleases(jira, { cast, review }, process.env.LANGASG_LIVE_VOTING === 'true',
+  process.env.LANGASG_CONFIRMATION_SECRET);
 const resolver = new Resolver();
 resolver.define('listLinkTypes', ({ context }) => service.listLinkTypes(caller(context.accountId)));
 resolver.define('searchIssues', ({ context, payload }) => service.searchIssues(caller(context.accountId), payload));

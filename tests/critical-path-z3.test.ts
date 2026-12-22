@@ -65,7 +65,7 @@ test('Z3 critical path — no mismatch on 8 diamond and 64 branching states, key
         Or(...rows.filter(row => p(row.result)).map(row => row.when));
 
       let done = initial;
-      errors.push(Xor(And(...done), emits(result => result.reviewOpenNow)));
+      errors.push(Xor(And(...done), emits(result => result.observedGateOpen)));
       for (let step = 0; step < n; step++) {
         const before = ready(done);
         const picked = work.map(key => emits(r => r.steps[step]?.finish === key));

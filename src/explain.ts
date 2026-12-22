@@ -1,7 +1,7 @@
-import type { Failure, Join, Review, Snapshot, WhatIf } from './contracts';
+import type { Failure, Review, Snapshot, WhatIf } from './contracts';
 import { criticalPath, dependencyPaths } from './critical-path';
 import { pickIssues } from './picker';
-import { revisionOf } from './review/evidence';
+import { aggregate, revisionOf, type SafeReview } from './review/evidence';
 import { reviewBlocker, type reviewService } from './review/service';
 import {
   actionMapping, failure, issueKey, linkCatalog, optionalString, record, scan, ScanError,
@@ -9,22 +9,6 @@ import {
 } from './scan';
 
 export type ReviewReader = Pick<ReturnType<typeof reviewService>, 'review'>;
-export interface SafeReview {
-  state: Review['state'];
-  count?: number;
-  join?: Join;
-}
-
-// Project only aggregate progress, even when the caller has their own receipt.
-function safeReview(value: Review): SafeReview {
-  const { state, count, join } = value;
-  return {
-    state,
-    ...((state === 'waiting' || state === 'complete') && count !== undefined && { count }),
-    ...(state === 'complete' && join !== undefined && { join }),
-  };
-}
-
 async function readAction<T extends { ok: true }>(
   identity: Identity | undefined, run: (caller: Identity) => Promise<T>,
 ): Promise<T | Failure> {
@@ -92,12 +76,23 @@ export function listLinkTypes(reader: JiraReader, identity: Identity | undefined
 }
 
 async function readRelease(reader: JiraReader, caller: Identity, input: Record<string, unknown>) {
+  if (input.expectedRevision !== undefined &&
+      (typeof input.expectedRevision !== 'string' || !/^[0-9a-f]{64}$/.test(input.expectedRevision))) {
+    throw new ScanError('Supply the full revision from the selected scan.');
+  }
   const { snapshot, plan, scannedAt } = await scan(reader, caller, input.releaseKey, actionMapping(input));
   const root = snapshot.issues.find(item => item.key === snapshot.rootKey)!;
   const revision = revisionOf(snapshot);
+  if (input.expectedRevision !== undefined && input.expectedRevision !== revision) {
+    throw new ScanError('The selected revision or mapping differs. Refresh the Jira panel before comparing evidence.');
+  }
+  const { id, end, name, inward, outward } = snapshot.mapping;
   const clean = cleanText(caller, snapshot);
+  if (clean(id) !== id) throw new ScanError('Invalid Jira link type ID.');
   const metadata = {
-    evidenceScope: 'observed-revision' as const, readyNow: 'unverified' as const,
+    evidenceScope: 'observed-revision' as const, readyNow: null, readiness: 'unverified' as const,
+    deploymentAuthorized: false as const, linkTypeId: id, blockedByEnd: end,
+    mapping: { name: clean(name), direction: clean(end === 'inwardIssue' ? inward : outward) },
     releaseKey: root.key, summary: clean(root.summary), revision, shortRevision: revision.slice(0, 12), scannedAt,
   };
   return { snapshot, plan, root, metadata, clean };
@@ -107,7 +102,19 @@ export interface IssueSummary { key: string; summary: string; status: string; ca
 export interface RankedAction { key: string; summary: string; newlyActionable: string[]; reviewOpen: boolean }
 
 type Metadata = Awaited<ReturnType<typeof readRelease>>['metadata'];
-export interface Explanation extends Metadata {
+function reviewObservation(metadata: Metadata, value: Review, expected: unknown) {
+  const reviewObservedAt = new Date().toISOString();
+  const { review, reviewEvidence } = aggregate(metadata.revision, value);
+  if (expected !== undefined && expected !== reviewEvidence) {
+    throw new ScanError('Review observations differ. Withhold the result and request a new check.');
+  }
+  const reviewStatement = `Observed ${review.join ?? review.state} for ${metadata.releaseKey} on visible revision ${metadata.revision} ` +
+    `(Jira scan ${metadata.scannedAt}, review read ${reviewObservedAt}). Current readiness is unverified. No deployment is authorized.`;
+  return { review, reviewObservedAt, reviewEvidence, reviewStatement };
+}
+
+type Observation = ReturnType<typeof reviewObservation>;
+export interface Explanation extends Metadata, Partial<Observation> {
   ok: true;
   issues: IssueSummary[];
   paths: string[][];
@@ -119,7 +126,7 @@ export interface Explanation extends Metadata {
   verdict: string;
 }
 
-export interface ReviewStatus extends Metadata {
+export interface ReviewStatus extends Metadata, Observation {
   ok: true;
   blockerCount: number;
   unfinishedBlockers: string[];
@@ -139,8 +146,8 @@ function workVerdict(key: string, closed: boolean, ranked: RankedAction[], chang
     return 'Finishing ' + change.assumeDone + ' would unlock ' + gain +
       (change.reviewOpen ? ' and open the review gate' : ' and leave the review gate closed') + ' for ' + key + '.';
   }
-  if (closed) return key + ' is already Done and voting is closed.';
-  if (!ranked.length) return 'All visible prerequisites for ' + key + ' are clear.';
+  if (closed) return key + ' was Done at scan time and voting was closed.';
+  if (!ranked.length) return 'At scan time, no open blockers were visible for ' + key + ' and current readiness remains unverified.';
   const first = ranked[0];
   if (first.newlyActionable.length) return 'Finish ' + first.key + ' to unlock ' + first.newlyActionable.join(', ') + '.';
   if (ranked.length > 1) return ranked.map(item => item.key).join(', ') + ' can proceed in parallel.';
@@ -177,7 +184,7 @@ export function explain(
       ok: true, ...metadata, issues, paths: dependencyPaths(snapshot), actionable: plan.actionable,
       rankedActions, reviewOpen: plan.reviewOpen,
       verdict: workVerdict(root.key, root.category === 'done', rankedActions, change),
-      ...(votes && { review: safeReview(await votes.review(snapshot, plan, enabled)) }),
+      ...(votes && reviewObservation(metadata, await votes.review(snapshot, plan, enabled), input.expectedReviewEvidence)),
       ...(change && { hypothetical: { ...change, remainingUnfinished: unfinished(snapshot, change.assumeDone) } }),
     };
   });
@@ -185,17 +192,17 @@ export function explain(
 
 function reviewVerdict(key: string, review: SafeReview, remaining: number) {
   switch (review.state) {
-    case 'closed': return key + ' is already Done and voting is closed.';
+    case 'closed': return key + ' was Done at scan time and voting was closed.';
     case 'blocked': return remaining
-      ? key + ' has ' + remaining + ' unfinished visible prerequisite' + (remaining === 1 ? '' : 's') + '.'
+      ? key + ' had ' + remaining + ' unfinished visible prerequisite' + (remaining === 1 ? '' : 's') + '.'
       : 'No visible blockers for ' + key + ' were found, so review stays closed until the mapping is verified.';
     case 'disabled': return 'Live voting is disabled for ' + key + '.';
     case 'unavailable': return 'Review progress for ' + key + ' is unavailable.';
     case 'reviewersNeeded': return key + ' needs two eligible reviewers.';
-    case 'waiting': return key + ' is awaiting review' +
+    case 'waiting': return key + ' was awaiting review' +
       (review.count === undefined ? '' : ' with ' + review.count + ' of 2 decisions recorded') + '.';
-    case 'complete': return 'Review for ' + key + ' is complete only for this observed revision' +
-      (review.join ? ' with outcome ' + review.join : '') + '.';
+    case 'complete': return 'Review for ' + key + ' was complete only for this observed revision' +
+      (review.join ? ' with outcome ' + review.join : '') + ', and current readiness is unverified.';
   }
 }
 
@@ -204,13 +211,14 @@ export function reviewStatus(
   votes?: ReviewReader, enabled = Boolean(votes),
 ): Promise<ReviewStatus | Failure> {
   return readAction(identity, async caller => {
-    const { snapshot, plan, metadata } = await readRelease(reader, caller, record(payload));
+    const input = record(payload);
+    const { snapshot, plan, metadata } = await readRelease(reader, caller, input);
     const unfinishedBlockers = unfinished(snapshot);
-    const review = safeReview(votes ? await votes.review(snapshot, plan, enabled)
-      : reviewBlocker(snapshot, plan) ?? { state: enabled ? 'unavailable' : 'disabled' });
+    const observation = reviewObservation(metadata, votes ? await votes.review(snapshot, plan, enabled)
+      : reviewBlocker(snapshot, plan) ?? { state: enabled ? 'unavailable' : 'disabled' }, input.expectedReviewEvidence);
     return {
       ok: true, ...metadata, blockerCount: snapshot.issues.length - 1, unfinishedBlockers,
-      reviewOpen: plan.reviewOpen, review, verdict: reviewVerdict(snapshot.rootKey, review, unfinishedBlockers.length),
+      reviewOpen: plan.reviewOpen, ...observation, verdict: reviewVerdict(snapshot.rootKey, observation.review, unfinishedBlockers.length),
     };
   });
 }
@@ -231,12 +239,11 @@ const verificationNotes = 'Lean 4 (8 axiom-free theorems) checks clearance equiv
 export function inspectPlanProof(reader: JiraReader, identity: Identity | undefined, payload: unknown) {
   return readAction(identity, async caller => {
     const { snapshot, plan, metadata, clean } = await readRelease(reader, caller, record(payload));
-    const { name, end, inward, outward } = snapshot.mapping;
     // Keep totals exact even when a large expansion needs an abbreviated audit trail.
     const reusedChecks = plan.checks.flatMap(({ id, operation, issueKey, reusedFrom, evidence }) =>
       reusedFrom ? [{ id, operation, issueKey, reusedFrom, evidence: clean(evidence) }] : []).slice(0, 32);
     return {
-      ok: true, ...metadata, mapping: { name: clean(name), direction: clean(end === 'inwardIssue' ? inward : outward) },
+      ok: true, ...metadata,
       issueCount: snapshot.issues.length, counts: plan.counts, reusedChecks, verificationNotes,
     };
   });

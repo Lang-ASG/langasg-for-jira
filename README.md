@@ -6,6 +6,8 @@
 
 LangASG shows which Jira issue to finish first, what it would unblock, and whether the release can enter review. It follows the dependencies you can see. Simulations leave Jira unchanged.
 
+**[v2.2.1 audit and fixes](docs/hardening.md)** · [What approval establishes](docs/approval-boundary.md) · [Review freshness proofs](docs/review-freshness.md)
+
 ## Install and try it
 
 1. Ask a Jira Cloud site administrator to [install LangASG][install]. Choose the Jira site and review the requested permissions.
@@ -50,7 +52,7 @@ npm run test:ui
 - `check` runs TypeScript, unit and integration tests, Z3, the production UI build and manifest validation. The [local validator](scripts/validate.cjs) adds Rovo discovery fields to a private copy of the pinned Forge schema, leaving the manifest and installed package intact. The [planner tests](tests/planner.test.ts) use the [acceptance fixture](tests/fixtures/LangASG-acceptance.json).
 - `check:forge` downloads the Forge runtime wrapper, runs client-side lint and bundles all eight handler exports. Authenticated lint and hosted validation still require registration.
 - [Lean](verification/LangASG.lean) checks eight theorems about the planner model. [Z3](verification/z3.ts) checks bounded properties and counterexamples. [Playwright](e2e/planner.spec.ts) exercises the built UI with a simulated Forge host. [Two-session tests](e2e/two-reviewers.spec.ts) use separate Chromium contexts with the real review and cleanup logic, synthetic identities, simulated Jira data and an in-memory store.
-- [Voting verification](verification/voting/README.md) checks 50 additional Lean theorems, including ten on [approval and current readiness](docs/approval-boundary.md), and compares the voting service with the model on a frozen set of inputs. The standalone command requires Lean 4.37.1 via Elan, Python 3 and GNU patch in addition to the npm dependencies.
+- [Voting verification](verification/voting/README.md) checks 67 additional Lean theorems, including ten on [approval and current readiness](docs/approval-boundary.md), and compares the voting service with the model on a frozen set of inputs. The standalone command requires Lean 4.37.1 via Elan, Python 3 and GNU patch in addition to the npm dependencies.
 
 These checks need no Jira credentials. They cannot establish live permissions, storage behavior, throughput or Rovo and MCP availability. See [acceptance and verification](docs/acceptance.md) for proof assumptions, test coverage and the installed-site checklist.
 
@@ -99,7 +101,7 @@ Select **LangASG Release Guide** in Rovo or choose **Ask Rovo** when available i
 | `check-review-status` | Remaining blockers, review state and any available aggregate count or joint outcome |
 | `inspect-plan-proof` | Revision, scan time, mapping, check counts, examples of reuse and verification notes |
 
-The four release scans take `releaseKey`. For custom or localized links, pass both `linkTypeId` and `blockedByEnd` (`inwardIssue` or `outwardIssue`). Compare full revisions before combining scans. The tools cannot write to Jira or Forge storage and never return individual ballots or reviewer identities as review data.
+The four release scans take `releaseKey`. For custom or localized links, pass both `linkTypeId` and `blockedByEnd` (`inwardIssue` or `outwardIssue`). Preserve the selected mapping and pass its full revision as `expectedRevision`. Compare `reviewEvidence` between aggregate reads using `expectedReviewEvidence`. Withhold conflicting outcomes even on identical revisions and ask for a new check. The tools cannot write to Jira or Forge storage and never return individual ballots or reviewer identities as review data.
 
 [Rovo skills](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/) and [Rovo MCP](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/) are in Preview. Follow the [MCP client and skill guide](docs/mcp-skill.md) for admin enablement, OAuth and client configuration. Only connect clients approved to receive Jira issue text.
 
@@ -125,9 +127,11 @@ This repository includes the [verified voting repair](verification/voting/README
 
 **Live voting defaults to off.** An open release needs at least one visible blocker, all prerequisites clear and two distinct active Atlassian users in **Assignee** and **Reporter**. The [review service](src/review/service.ts) checks the caller’s role and the [revision evidence](src/review/evidence.ts). Each role’s first confirmed choice is final for that round. Until both vote, the Jira UI shows the count and at most the caller’s own receipt. Two approvals apply only to that observed revision. Resolve a hold in Jira, update the release and refresh for a new revision.
 
-**Review policy v3 invalidates every earlier review round.** Refresh and collect fresh decisions if voting is enabled. Old ballots remain subject to the existing expiry and privacy cleanup rules.
+**Review policy v4 invalidates every earlier review round.** Refresh and collect fresh decisions if voting is enabled. Old ballots remain subject to the existing expiry and privacy cleanup rules.
 
-Confirming a vote uses one validated scan. The response is a receipt. Use **Refresh** or **Analyze** to check the graph again before acting. A fresh result can report two approvals for a matching revision and suggest your usual release checks. Jira can change after any read. The app never authorizes a deployment.
+A confirmation expires five minutes after analysis starts. The server binds it to the signed-in reviewer, installation, full revision and round. If both users start with no round, the first successful claim opens it. The other user must refresh and confirm the new round. A confirmation cannot move to an existing replacement.
+
+Confirming a vote uses one validated scan. The response is a receipt. Use **Refresh** or **Analyze** to check the graph again before acting. A fresh result can report two approvals for a matching revision. It still leaves current readiness unverified. Jira can change after any read. The app never authorizes a deployment.
 
 The manifest requests three scopes and declares no external permissions or Jira write scopes.
 
@@ -135,9 +139,10 @@ The manifest requests three scopes and declares no external permissions or Jira 
 - `storage:app` stores revision evidence, reviewer account IDs, role ballots, timestamps and reporting progress in installation-scoped Forge KVS. It excludes issue keys, summaries, display names and email addresses. Rounds expire seven days after the first claim. Expired records are ignored immediately. [Physical deletion](https://developer.atlassian.com/platform/forge/storage-reference/kvs-api/) may take up to 48 additional hours.
 - `report:personal-data` supports a [daily privacy job](src/review/privacy.ts) that reports due accounts through the [Privacy API](https://developer.atlassian.com/platform/forge/runtime-reference/privacy-api/) and erases affected rounds when accounts close or change. The SDK omits the cycle header. Confirm the [reporting interval](https://developer.atlassian.com/platform/forge/user-privacy-guidelines/) and set `LANGASG_PRIVACY_CYCLE_DAYS` if it differs from seven days. Monitor trigger failures.
 
-After read-only checks and privacy setup, use dedicated test accounts and synthetic issues to exercise real ballots in development.
+After read-only checks and privacy setup, use dedicated test accounts and synthetic issues to exercise real ballots in development. Voting stays disabled without both the explicit flag and an encrypted `LANGASG_CONFIRMATION_SECRET` (at least 32 characters). Generate a separate random key for each environment. Rotating the key invalidates outstanding confirmations. Keep it out of source code and client payloads. The first command below generates a new key and reads it through standard input.
 
 ```sh
+node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | npx forge variables set -e development --encrypt --read-secret-value LANGASG_CONFIRMATION_SECRET
 npx forge variables set -e development LANGASG_LIVE_VOTING true
 npx forge deploy -e development
 ```

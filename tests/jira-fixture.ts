@@ -1,10 +1,11 @@
 import type { Graph, LinkType, Mapping } from '../src/contracts';
 import { checkoutGraph } from '../src/planner';
-import { releases } from '../src/releases';
+import { confirmedReleases, releaseModel } from '../src/releases';
 import { reviewService } from '../src/review/service';
 import type { JiraReader } from '../src/scan';
 import { FakeStore } from './review-store';
 
+export const TEST_SECRET = 'test-only-'.repeat(4);
 export const assignee = { installation: 'tenant-a', viewer: 'delivery-id' };
 export const reporter = { ...assignee, viewer: 'outcome-id' };
 export const blocks: LinkType = { id: '103', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' };
@@ -59,6 +60,9 @@ export function setup(graph = checkoutGraph(), enabled = true) {
   };
   const store = new FakeStore();
   const votes = reviewService(store, store.now);
-  const service = releases(reader, votes, enabled);
-  return { reader, store, votes, data, types, service, reads, peak: () => peak };
+  // The original finite model starts after confirmation. Exercise real
+  // resolver admission with guarded for all UI and confirmation tests.
+  const service = releaseModel(reader, votes, enabled);
+  const guarded = confirmedReleases(reader, votes, enabled, TEST_SECRET, store.now);
+  return { reader, store, votes, data, types, service, guarded, reads, peak: () => peak };
 }

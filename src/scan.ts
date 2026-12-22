@@ -155,7 +155,38 @@ function changeEvidence(value: unknown) {
   return { total, ids: ids.sort() };
 }
 
-function normalize(value: unknown, expected: string, mapping: Mapping) {
+// Jira may omit a linked status or return only its name. Keep every supplied
+// signal for comparison, without retaining the linked issue body.
+function linkedStatus(target: Record<string, unknown>) {
+  const { status } = target.fields === undefined ? {} : record(target.fields);
+  if (status === undefined) return;
+  const { id, name, statusCategory } = record(status);
+  if (id === undefined && name === undefined && statusCategory === undefined) throw new ScanError(INVALID);
+  return {
+    statusId: id === undefined ? undefined : field(id),
+    status: name === undefined ? undefined : field(name),
+    category: statusCategory === undefined ? undefined : field(record(statusCategory).key),
+  };
+}
+
+type LinkReport = {
+  id: string;
+  labels: string[];
+  status: ReturnType<typeof linkedStatus>;
+};
+
+function checkLinkReport(direct: Issue, report: LinkReport) {
+  if (direct.id !== report.id) throw new ScanError(INVALID);
+  const reported = report.status;
+  if (!reported) return;
+  for (const key of ['statusId', 'status', 'category'] as const) {
+    if (reported[key] !== undefined && reported[key] !== direct[key]) throw new ScanError(INVALID);
+  }
+}
+
+type Direct = { byKey: Map<string, Issue>; byId: Map<string, Issue> };
+
+function normalize(value: unknown, expected: string, mapping: Mapping, direct?: Direct) {
   const raw = record(value);
   const key = issueKey(raw.key);
   const fields = record(raw.fields);
@@ -165,19 +196,45 @@ function normalize(value: unknown, expected: string, mapping: Mapping) {
     throw new ScanError(INVALID);
   }
   const links = new Map<string, string>();
+  const reports = new Map<string, LinkReport>();
+  // The target of an incidental reference may be discovered much later.
+  // Stream these observations into one digest per issue, discarded after
+  // validation. Never store an unbounded fan-out of unrelated link targets.
+  const incidental = createHash('sha256');
   for (const item of fields.issuelinks) {
     const link = record(item);
-    if (field(record(link.type).id) !== mapping.id) continue;
-    const inward = Boolean(link.inwardIssue);
-    const outward = Boolean(link.outwardIssue);
-    if (inward === outward) throw new ScanError(INVALID);
-    if (!link[mapping.end]) continue;
-    const target = record(link[mapping.end]);
-    const targetKey = issueKey(target.key);
-    const targetId = field(target.id);
-    if (links.has(targetKey) && links.get(targetKey) !== targetId) throw new ScanError(INVALID);
-    links.set(targetKey, targetId);
-    if (links.size > 8) throw new ScanError('More than eight immediate blockers. Choose a smaller release or check the link type.');
+    const type = record(link.type);
+    const selected = field(type.id) === mapping.id;
+    if (selected) {
+      const labels = (['name', 'inward', 'outward'] as const).filter(label => type[label] !== undefined);
+      if (labels.some(label => type[label] !== mapping[label])) throw new ScanError(MAPPING);
+      if (Boolean(link.inwardIssue) === Boolean(link.outwardIssue)) throw new ScanError(INVALID);
+      if (link[mapping.end]) {
+        const target = record(link[mapping.end]);
+        const targetKey = issueKey(target.key);
+        const report = { id: field(target.id), labels, status: linkedStatus(target) };
+        if (reports.has(targetKey) && !isDeepStrictEqual(reports.get(targetKey), report)) throw new ScanError(INVALID);
+        reports.set(targetKey, report);
+        links.set(targetKey, report.id);
+        if (links.size > 8) throw new ScanError('More than eight immediate blockers. Choose a smaller release or check the link type.');
+        continue;
+      }
+    }
+    // Reverse and other-type links never expand the selected graph. By the
+    // validation pass all direct reads are available, including shared nodes.
+    for (const ref of [link.inwardIssue, link.outwardIssue]) {
+      if (ref == null) continue;
+      const target = record(ref);
+      const targetKey = typeof target.key === 'string' ? target.key.trim().toUpperCase() : '';
+      const id = typeof target.id === 'string' ? target.id : '';
+      const status = linkedStatus(target);
+      const observed = direct?.byKey.get(targetKey) ?? direct?.byId.get(id);
+      if (observed) {
+        if (observed.key !== targetKey) throw new ScanError(INVALID);
+        checkLinkReport(observed, { id, labels: [], status });
+      }
+      if (status || selected) incidental.update(JSON.stringify([targetKey, id, status]));
+    }
   }
   const issue: Issue = {
     key, id: field(raw.id), summary: field(fields.summary), updated,
@@ -185,7 +242,7 @@ function normalize(value: unknown, expected: string, mapping: Mapping) {
     blockers: [...links.keys()].sort(),
   };
   const history = changeEvidence(raw.changelog);
-  return { issue, links, history, assignee: reviewer(fields.assignee), reporter: reviewer(fields.reporter) };
+  return { issue, links, reports, incidental: incidental.digest('hex'), history, assignee: reviewer(fields.assignee), reporter: reviewer(fields.reporter) };
 }
 
 export type ScanMode = { standard: true } | { mapping: unknown } |
@@ -234,10 +291,10 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
       return resolveMapping(await loadTypes(reader, signal), mode);
     }
     const mapping = await readMapping();
-    async function readIssue(key: string) {
+    async function readIssue(key: string, direct?: Direct) {
       checkDeadline();
       issueReads++;
-      return normalize(await reader.issue(key, signal), key, mapping);
+      return normalize(await reader.issue(key, signal), key, mapping, direct);
     }
     const expectedIds = new Map<string, string | undefined>([[rootKey, undefined]]);
     const queue = [rootKey];
@@ -245,7 +302,7 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
     // Admit new keys only after a batch completes, so request ordering is stable
     // and siblings that share an ancestor never schedule two reads of it.
     while (queue.length) {
-      const batch = await Promise.all(queue.splice(0, CONCURRENCY).map(readIssue));
+      const batch = await Promise.all(queue.splice(0, CONCURRENCY).map(key => readIssue(key)));
       for (const node of batch) {
         const { issue } = node;
         if (issue.key === rootKey) expectedIds.set(rootKey, issue.id);
@@ -264,14 +321,22 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
       }
     }
     if (new Set(expectedIds.values()).size !== observed.length) throw new ScanError(INVALID);
+    const direct: Direct = {
+      byKey: new Map(observed.map(({ issue }) => [issue.key, issue])),
+      byId: new Map(observed.map(({ issue }) => [issue.id, issue])),
+    };
+    for (const node of observed) {
+      for (const [key, report] of node.reports) checkLinkReport(direct.byKey.get(key)!, report);
+    }
 
     // Resolve the catalog again at the discovery barrier. An edit while that
     // read is pending is now upstream of every issue validation.
     if (!isDeepStrictEqual(mapping, await readMapping())) throw new ScanError(MAPPING);
-    // Map equality retains target IDs without depending on link order.
+    // Selected blocker IDs compare by map equality. Changes in the ordered
+    // incidental observations conservatively require a fresh scan.
     for (let i = 0; i < observed.length; i += CONCURRENCY) {
       await Promise.all(observed.slice(i, i + CONCURRENCY).map(async first => {
-        const fresh = await readIssue(first.issue.key);
+        const fresh = await readIssue(first.issue.key, direct);
         if (!isDeepStrictEqual(first, fresh)) throw new ScanError(INVALID);
       }));
     }

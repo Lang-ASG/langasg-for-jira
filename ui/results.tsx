@@ -8,65 +8,63 @@ import { plan } from '../src/planner';
 import { affected, Dependencies } from './dependencies';
 import { Inspector } from './inspector';
 import { Rehearsal, ReviewPanel } from './review';
-import { outcome, Ticket, TicketList, timestamp } from './shared';
+import { outcome, reviewTimeLeft, Ticket, TicketList, timestamp, type ScanClock } from './shared';
 
 const tabs = [
   ['Dependencies', GitFork], ['Inspect plan', ListChecks], ['Review', UsersRound], ['Rehearse review', FlaskConical],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
-// The server enforces the deadline independently. Drop the old round from a
-// long-lived tab even if the user has not refreshed or wakes from sleep.
-function useRoundExpired({ scannedAt, review: { expiresAt } }: Analysis) {
-  // Never add transport delay to a round's lifetime. A slow client clock
-  // cannot grant a longer interval than the one measured at scan time.
-  const remaining = expiresAt ? Date.parse(expiresAt) - Math.max(Date.parse(scannedAt), Date.now()) : Infinity;
-  const [expired, setExpired] = useState(remaining <= 0);
+// Drop the entire review, including any open confirmation dialog, when
+// the observation reaches its deadline. Check again at the point of use.
+function useReviewExpiry(data: Analysis, started: ScanClock) {
+  const [expired, setExpired] = useState(() => !(reviewTimeLeft(data, started) > 0));
   useEffect(() => {
-    if (!Number.isFinite(remaining)) return;
-    if (remaining <= 0) {
-      setExpired(true);
-      return;
-    }
-    const deadlineLocal = Date.now() + remaining;
+    if (expired) return;
+    let timer: number | undefined;
     const check = () => {
-      if (Date.now() >= deadlineLocal) setExpired(true);
+      window.clearTimeout(timer);
+      const left = reviewTimeLeft(data, started);
+      if (!(left > 0)) setExpired(true);
+      else if (Number.isFinite(left)) timer = window.setTimeout(check, Math.ceil(left));
     };
-    const timer = window.setTimeout(check, remaining);
+    check();
     document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    window.addEventListener('focus', check);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+      window.removeEventListener('focus', check);
     };
-  }, [remaining]);
-  return expired;
+  }, [data, started, expired]);
+  function withinDeadline() {
+    if (!expired && reviewTimeLeft(data, started) > 0) return true;
+    setExpired(true);
+    return false;
+  }
+  return { expired, withinDeadline };
 }
 
-function ReviewPrompt({ data, manualScan }: { data: Analysis; manualScan: boolean }) {
-  const { state, join, pair, expiresAt } = data.review;
-  if (join === 'BOTH_APPROVE') {
-    if (!manualScan || data.source !== 'scan' || !data.plan.reviewOpen || state !== 'complete' ||
-        data.review.count !== 2 || !data.review.roundId ||
-        pair?.[0] !== 'APPROVE' || pair[1] !== 'APPROVE' ||
-        !expiresAt || !(Date.parse(expiresAt) > Date.parse(data.scannedAt))) {
-      return <>Refresh to verify the review.</>;
-    }
-    return <>Both reviewers approved revision {data.revision.slice(0, 10)}. Proceed with your usual release checks.</>;
-  }
-  if (join) return <>{outcome[join]}. Resolve the hold in Jira, update the release and refresh.</>;
-  if (data.review.state === 'reviewersNeeded') return <>Set two distinct, active Jira reviewers in Assignee and Reporter.</>;
-  if (data.review.state === 'unavailable') return <>Review storage is temporarily unavailable. Refresh to retry.</>;
-  if (data.review.state === 'disabled') return <>Live voting is off.</>;
+function ReviewPrompt({ data }: { data: Analysis }) {
+  const { state, join } = data.review;
+  if (state === 'complete' && join) return <>
+    {outcome[join]} on revision {data.revision.slice(0, 10)}. Current readiness is unverified.
+  </>;
+  if (state === 'reviewersNeeded') return <>Set two distinct, active Jira reviewers in Assignee and Reporter.</>;
+  if (state === 'unavailable') return <>Review storage is temporarily unavailable. Refresh to retry.</>;
+  if (state === 'disabled') return <>Live voting is off. Current readiness is unverified.</>;
   return <>This scan found no open blockers. {data.review.count ?? 0} of 2 decisions recorded.</>;
 }
 
-export function Results({ data, notice, manualScan, refresh, vote, onChangeMapping, panelMode, onOpenFull }: {
-  data: Analysis; notice: string; manualScan: boolean; refresh: () => void; vote: (choice: Choice) => void;
+export function Results({ data, notice, started, refresh, vote, onChangeMapping, panelMode, onOpenFull }: {
+  data: Analysis; notice: string; started: ScanClock; refresh: () => void; vote: (choice: Choice) => void;
   onChangeMapping?: () => void; panelMode?: boolean; onOpenFull?: () => void;
 }) {
   const { plan: baseline, sample, rootKey, mapping } = data;
   const receipt = data.source === 'receipt';
-  const expired = useRoundExpired(data);
+  const { expired, withinDeadline } = useReviewExpiry(data, started);
   const [tab, setTab] = useState<Tab>('Dependencies');
   const [selected, select] = useState(baseline.actionable[0]);
   const [why, showWhy] = useState(false);
@@ -101,9 +99,18 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
   const direction = mapping.end === 'inwardIssue' ? mapping.inward : mapping.outward;
 
   async function askRovo() {
-    const prompt = forecast && selected
+    const simulate = forecast && selected;
+    const question = simulate
       ? `What does finishing ${selected} unlock for ${rootKey}?`
       : `Which blockers and review decisions did you observe for ${rootKey}?`;
+    const inputs = {
+      releaseKey: rootKey, linkTypeId: mapping.id, blockedByEnd: mapping.end, expectedRevision: data.revision,
+      ...(data.reviewEvidence && { expectedReviewEvidence: data.reviewEvidence }),
+      ...(simulate && { assumeDone: selected }),
+    };
+    const prompt = question + ' Call ' + (simulate ? 'explain-release' : 'check-review-status') +
+      ' afresh with ' + JSON.stringify(inputs) + '. Compare full revisions and review evidence and stop on mismatch. ' +
+      'Never reuse a prior status or infer current readiness.';
     try {
       const { rovo } = await import('@forge/bridge');
       await rovo.open({
@@ -120,15 +127,15 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
 
   function nextAction() {
     if (!root.blockers.length) return <>No visible blockers. Verify the link type and direction before reviewing.</>;
-    if (root.category === 'done') return <>This release is already Done. Voting is closed.</>;
-    if (!forecast) return expired ? 'The review round expired. Refresh to check the latest round.' :
-      <ReviewPrompt data={data} manualScan={manualScan}/>;
+    if (root.category === 'done') return <>The release was Done at scan time. Voting was closed.</>;
+    if (!forecast) return expired ? 'Review details expired. Refresh to check again.' :
+      <ReviewPrompt data={data}/>;
     if (assumed) return <>
       With <Ticket issueKey={selected} sample={sample}/> Done, {forecast.newlyActionable.length ?
         <><TicketList keys={forecast.newlyActionable} sample={sample}/> {forecast.newlyActionable.length === 1 ? 'becomes' : 'become'} actionable.</> :
-        'no new work becomes actionable.'} {forecast.reviewOpen ? 'The review gate opens.' : 'The review gate stays closed.'}
+        'no new work becomes actionable.'} {forecast.reviewOpen ? 'The review gate would open.' : 'The review gate would stay closed.'}
     </>;
-    if (parallel) return <><TicketList keys={baseline.actionable} sample={sample}/> can proceed in parallel.</>;
+    if (parallel) return <><TicketList keys={baseline.actionable} sample={sample}/> were actionable in parallel at scan time.</>;
     return <>Finish <Ticket issueKey={selected} sample={sample}/>{forecast.newlyActionable.length > 0 &&
       <> to unblock <TicketList keys={forecast.newlyActionable} sample={sample}/></>}{forecast.reviewOpen && ' to open the review gate'}.</>;
   }
@@ -146,11 +153,13 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
       </div>
     </div>
     <div className="row meta">
-      <span><Eye/>{sample ? 'Sample data' : receipt ? 'Visible at scan time' : 'Visible to you'}</span>
+      <span><Eye/>{sample ? 'Sample data' : 'Visible at scan time'}</span>
       <span><Link2/>{mapping.name} · {direction}
         {!sample && !receipt && onChangeMapping && <button type="button" className="meta-link" onClick={onChangeMapping}>Change</button>}
       </span>
-      <span><Clock3/>Scanned {timestamp(data.scannedAt)}</span>
+      <span title={data.scannedAt}><Clock3/>Scanned {timestamp(data.scannedAt)}</span>
+      {data.reviewObservedAt && ['waiting', 'complete'].includes(data.review.state) &&
+        <span title={data.reviewObservedAt}><Clock3/>Review read {timestamp(data.reviewObservedAt)}</span>}
       {!sample && <span title={data.revision}>Revision {data.revision.slice(0, 10)}</span>}
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
@@ -158,8 +167,8 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
   </>;
 
   const review = expired ?
-    <p className="notice" role="status">The previous round expired. Refresh before reviewing.</p> :
-    <ReviewPanel data={data} onCast={vote}/>;
+    <p className="notice" role="status">Review details expired. Refresh before reviewing.</p> :
+    <ReviewPanel data={data} onCast={vote} withinDeadline={withinDeadline}/>;
   // The final Jira read precedes the vote write. A cast response can show
   // recorded decisions, but it cannot power the planner or a recommendation.
   if (receipt) return <>{header}{review}</>;
@@ -170,7 +179,7 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
       <div className="row spread">
         <div className="action-copy" aria-live="polite">
           <div className="eyebrow"><Waypoints/>{assumed ? 'Hypothetical' :
-            blocked ? 'Review unavailable' : forecast ? selected === baseline.actionable[0] ? 'Next action' : 'Available work' : 'Release review'}</div>
+            blocked ? 'Review unavailable' : forecast ? selected === baseline.actionable[0] ? 'Next action' : 'Available work' : 'Observed review'}</div>
           <h2>{nextAction()}</h2>
         </div>
         {assumed ? <button onClick={() => { setAssumed(false); showWhy(false); setTab('Dependencies'); }}>
@@ -188,11 +197,11 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
       {!blocked && !assumed && baseline.actionable.length > 1 && <label className="row selector">Explore an actionable issue
         <select value={selected} onChange={event => select(event.target.value)}>
           {baseline.whatIf.map(item => <option key={item.assumeDone} value={item.assumeDone}>
-            {item.assumeDone} · {item.newlyActionable.length} newly actionable{item.reviewOpen && ' · Opens review'}
+            {item.assumeDone} · {item.newlyActionable.length} newly actionable{item.reviewOpen && ' · Would open review'}
           </option>)}
         </select>
       </label>}
-      {why && <p className="why">All prerequisites of {selected} are clear. The highlighted paths reach{' '}
+      {why && <p className="why">All visible prerequisites of {selected} were clear in this scan. The highlighted paths reach{' '}
         <TicketList keys={[...focused].filter(key => key !== selected)} sample={sample}/>.
         {' '}Only newly actionable issues count toward the ranking. Ties use issue key order.</p>}
     </section>
@@ -209,6 +218,6 @@ export function Results({ data, notice, manualScan, refresh, vote, onChangeMappi
     {tab === 'Rehearse review' && <Rehearsal/>}
     {tab === 'Review' && !assumed && review}
     <p className="footnote">{sample ? 'Example only. Run a live Jira scan to collect decisions.' :
-      'Jira may hide links or change between reads. This scan cannot certify current release readiness. Refresh before acting.'}</p>
+      'Jira may hide links or change between reads. This scan cannot certify current release readiness. Check Jira before acting.'}</p>
   </>;
 }

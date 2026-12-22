@@ -1,18 +1,27 @@
 --- src/review/service.ts
 +++ src/review/service.ts
-@@ -7 +7 @@
+@@ -0,0 +1 @@
++import { inWindow, type AdmissionWindow } from './confirmation';
+@@ -7 +8 @@
 -import { ballotKey, ROUND_PREFIX, ttl, WEEK, type Round, type Store } from './storage';
 +import { ballotKey, ROUND_PREFIX, ttl, WEEK, type Round, type RoundRecord, type Store } from './storage';
-@@ -38,2 +38,2 @@
+@@ -38,2 +39,2 @@
 -    const entry = await store.get<Round>(key);
 -    if (!entry || entry.expiresAt <= now() || entry.value.deadline <= now()) return;
 +    const entry = await store.get<RoundRecord>(key);
 +    if (!entry || 'sealed' in entry.value || entry.expiresAt <= now() || entry.value.deadline <= now()) return;
-@@ -61,2 +61 @@
+@@ -50 +51 @@
+-  async function current(snapshot: Snapshot, claim: boolean): Promise<ActiveRound | undefined> {
++  async function current(snapshot: Snapshot, claim: boolean, window?: AdmissionWindow): Promise<ActiveRound | undefined> {
+@@ -61,2 +62,5 @@
 -    // If concurrent claims raced across a week rollover, deterministically
 -    // select the earlier bucket as the canonical active round.
 +    // An existing rolling round stays authoritative across a week rollover.
-@@ -66,0 +66,19 @@
++    // A signed observation of an empty slot may only create its own round.
++    // Never attach it to a competing claim, even across a week boundary.
++    const creating = claim && !!window;
++    if (creating && (prior || active || !inWindow(window, now()))) return;
+@@ -66,0 +71,21 @@
 +    // A put started before the boundary may still land after both point
 +    // reads. Win that very same slot before issuing any new round. Once
 +    // local time is past boundary + 2*skew, a late put's KVS createdAt is
@@ -27,25 +36,38 @@
 +          fence.createdAt < bucket * WEEK - SKEW || fence.expiresAt < bucket * WEEK + SKEW ||
 +          fence.expiresAt <= now()) {
 +        const winner = await readRound(previous, bucket - 1, manifest);
++        if (creating && winner) return;
 +        if (winner) return { key: previous, round: winner };
 +        throw new Error('Could not exclude a delayed review claim');
 +      }
 +    }
 +
-@@ -89 +107 @@
++    if (!inWindow(window, now())) return;
+@@ -75,0 +101 @@
++    if (creating && (priorWinner || winner?.id !== candidate.id)) return;
+@@ -89 +115 @@
 -    return true;
 +    return now() < round.deadline;
-@@ -113 +131,5 @@
+@@ -113 +139,5 @@
 -      const [assignee, reporter] = await Promise.all([receipt(round, 'assignee'), receipt(round, 'reporter')]);
 +      let [assignee, reporter] = await Promise.all([receipt(round, 'assignee'), receipt(round, 'reporter')]);
 +      // Two independent point reads can straddle both writes. With immutable
 +      // slots, rechecking the missing side yields a pair that coexisted.
 +      if (assignee && !reporter) reporter = await receipt(round, 'reporter');
 +      else if (reporter && !assignee) assignee = await receipt(round, 'assignee');
-@@ -135 +157 @@
+@@ -135 +165 @@
 -                      expectedRoundId?: string): Promise<CastResult> {
-+                      expectedRoundId?: string): Promise<CastResult & { recordedRoundId?: string }> {
-@@ -156,2 +178,5 @@
++                      expectedRoundId?: string, window?: AdmissionWindow): Promise<CastResult & { recordedRoundId?: string }> {
+@@ -137 +167 @@
+-      if (revision !== revisionOf(snapshot)) return { status: 'stale' };
++      if (!inWindow(window, now()) || revision !== revisionOf(snapshot)) return { status: 'stale' };
+@@ -140 +170 @@
+-      const active = await current(snapshot, expectedRoundId === undefined);
++      const active = await current(snapshot, expectedRoundId === undefined, window);
+@@ -146 +176 @@
+-      if (time >= round.deadline) return { status: 'stale' };
++      if (time >= round.deadline || !inWindow(window, time)) return { status: 'stale' };
+@@ -156,2 +186,5 @@
 -        // Privacy erasure may have raced the insert. This UUID cannot be reused.
 -        await store.remove([key]);
 +        // A stale retry can have lost the conditional insert. Never delete a
@@ -53,7 +75,7 @@
 +        // after the original UUID has actually been erased or replaced.
 +        const owner = await store.get<RoundRecord>(active.key);
 +        if (!owner || !('id' in owner.value) || owner.value.id !== round.id) await store.remove([key]);
-@@ -161,2 +186,2 @@
+@@ -161,2 +194,2 @@
 -      if (own.choice !== choice) return { status: 'conflict' };
 -      return { status: saved ? 'saved' : 'alreadyRecorded', receipt: own };
 +      if (own.choice !== choice) return { status: 'conflict', recordedRoundId: round.id };

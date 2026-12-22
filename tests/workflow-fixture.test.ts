@@ -26,11 +26,12 @@ test('shared review passes through split, invalidation and fresh approval withou
   assert.ok(search.ok);
   assert.deepEqual(search.issues.map(i => i.key), ['PAY-42']);
   assert.deepEqual((await observe(site, assignee)).review, { state: 'blocked' });
-  await assert.rejects(site.cast(assignee.viewer, 'APPROVE'), /forbidden/);
+  // Blocked releases and observers never receive a confirmation.
+  await assert.rejects(site.cast(assignee.viewer, 'APPROVE'), /Fixture vote failed: stale/);
   site.finish();
   const ready = await observe(site, visitor);
   assert.deepEqual(ready.review, { state: 'waiting', count: 0 });
-  await assert.rejects(site.cast(visitor.viewer, 'APPROVE'), /forbidden/);
+  await assert.rejects(site.cast(visitor.viewer, 'APPROVE'), /Fixture vote failed: stale/);
   await site.cast(assignee.viewer, 'APPROVE');
   const viewers = [assignee, reporter, visitor];
   async function checkAll(revision: string, expected: object) {

@@ -1,9 +1,9 @@
 import type { Choice, Graph } from '../src/contracts';
 import { pickIssues } from '../src/picker';
 import { checkoutGraph } from '../src/planner';
-import { releases } from '../src/releases';
+import { confirmedReleases } from '../src/releases';
 import type { JiraReader } from '../src/scan';
-import { analyzeInput, assignee, reporter, setup } from './jira-fixture';
+import { analyzeInput, assignee, reporter, setup, TEST_SECRET } from './jira-fixture';
 
 type Workflow = 'lifecycle' | 'visibility' | 'ide' | 'defense' | 'ceiling' | 'overcap';
 type Attacks = { system: string; privateText: string; label: string };
@@ -102,11 +102,11 @@ function build(name: Workflow, attacks?: Attacks) {
   }
   async function cast(viewer: string, choice: Choice) {
     const identity = { ...assignee, viewer };
-    const service = releases(readerFor(viewer), votes, true);
+    const service = confirmedReleases(readerFor(viewer), votes, true, TEST_SECRET, store.now);
     const view = await service.analyze(identity, analyzeInput);
     if (!view.ok) throw new Error(view.message);
     const result = await service.cast(identity, {
-      ...analyzeInput, revision: view.revision, roundId: view.review.roundId, choice,
+      ...analyzeInput, revision: view.revision, confirmation: view.confirmation, roundId: view.review.roundId, choice,
     });
     if (result.status !== 'saved') throw new Error('Fixture vote failed: ' + result.status);
   }

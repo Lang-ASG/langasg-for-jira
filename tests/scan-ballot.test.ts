@@ -61,18 +61,20 @@ for (const [label, change] of changes) {
   }
 }
 
-for (const version of ['v1', 'v2']) {
+for (const version of ['v1', 'v2', 'v3']) {
   test(`an unexpired ${version} ballot cannot authorize or contribute to a validated review`, async () => {
     const { reader, service, store } = setup(checkoutGraph('111'));
     // Keep the original manifest shape. Rewriting the policy in a current
     // manifest would accidentally add evidence that legacy ballots never had.
     const { snapshot } = await scan(reader, assignee, rootKey, { mapping });
     const { historyDigest, ...legacy } = manifestOf(snapshot);
-    assert.equal(legacy.policy, 'langasg.jira.release.v3');
+    assert.equal(legacy.policy, 'langasg.jira.release.v4');
     assert.match(historyDigest, /^[a-f0-9]{64}$/);
-    const manifest = { ...legacy, policy: 'langasg.jira.release.' + version };
+    const manifest = { ...(version === 'v3' ? manifestOf(snapshot) : legacy), policy: 'langasg.jira.release.' + version };
     const revision = createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
-    assert.equal(revision, version === 'v1'
+    assert.equal(revision, version === 'v3'
+      ? '92d2839ffcd72742fb6c34f2102f2a7a7544ed1c9a37dd5fec3742079c00c0ce'
+      : version === 'v1'
       ? '978b7713d2c084f0de495dd659d2942eb1f327c587781b10ee93db7017c14cb6'
       : '37ffeab5b495ad50fd41a9a8ea54c4070bbfe8894550d0df32993fd1ea8606dc');
     const opened = store.now();

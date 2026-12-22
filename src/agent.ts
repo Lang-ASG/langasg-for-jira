@@ -1,9 +1,10 @@
+import { configured } from './review/confirmation';
 import * as tools from './explain';
 import { caller, jira } from './jira';
 import { review } from './review';
 
 type ActionContext = { principal?: { accountId?: string } };
-const liveVoting = () => process.env.LANGASG_LIVE_VOTING === 'true';
+const liveVoting = () => process.env.LANGASG_LIVE_VOTING === 'true' && configured(process.env.LANGASG_CONFIRMATION_SECRET);
 
 // Action inputs are untrusted. Only Forge's invocation principal selects the
 // viewer. Only the two aggregate status tools receive a review reader.

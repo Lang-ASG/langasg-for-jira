@@ -30,11 +30,11 @@ export function Rehearsal() {
     </div>
     <div className="scroll" role="region" tabIndex={0} aria-label="Rehearsal results" aria-live="polite">
       <table aria-label="Comparison of review methods">
-        <thead><tr><th>Method</th><th>Assignee</th><th>Reporter</th><th>Outcome</th></tr></thead>
+        <thead><tr><th>Method</th><th>Assignee</th><th>Reporter</th><th>Simulated outcome</th></tr></thead>
         <tbody>{methods.map(([name, pair, result]) =>
           <tr key={name} className={result !== replay.join ? 'warning' : ''}>
             <th scope="row">{name}</th><td>{choiceName[pair[0]]}</td><td>{choiceName[pair[1]]}</td>
-            <td><strong>{outcome[result]}</strong>{result !== replay.join && ' · Incorrect'}</td>
+            <td>Simulated · <strong>{outcome[result]}</strong>{result !== replay.join && ' · Incorrect'}</td>
           </tr>)}</tbody>
       </table>
     </div>
@@ -46,37 +46,40 @@ export function Rehearsal() {
 
 const explanation: Record<Review['state'], string> = {
   blocked: 'Clear all visible prerequisites before collecting decisions.',
-  closed: 'The release is already Done. Voting is closed.',
+  closed: 'The release was Done at scan time. Voting was closed.',
   reviewersNeeded: 'Set Assignee and Reporter in Jira to two different active Atlassian users, then refresh.',
   disabled: 'Live voting is unavailable. You can still rehearse a review.',
   unavailable: 'Review storage is temporarily unavailable. Refresh to retry.',
   waiting: 'Only your own receipt is visible until both decisions are recorded.',
-  complete: 'Both decisions are recorded for this revision.',
+  complete: 'Both decisions were recorded for this revision. Current readiness is unverified.',
 };
 
 function formatSummary(data: Analysis) {
-  const root = data.issues.find(issue => issue.key === data.rootKey);
   const { pair, join } = data.review;
-  const direction = data.mapping.end === 'inwardIssue' ? data.mapping.inward : data.mapping.outward;
   if (!pair || !join) return '';
   return [
-    `LangASG review record · ${data.rootKey}${root ? ' · ' + root.summary : ''}`,
+    `LangASG review record · ${data.rootKey} · Current readiness is unverified. No deployment is authorized.`,
     `Revision ${data.revision}`,
-    `Scanned ${data.scannedAt} · ${data.issues.length} visible issues (${data.mapping.name} · ${direction})`,
-    `Recorded outcome · ${outcome[join]} (Assignee · ${choiceName[pair[0]]}, Reporter · ${choiceName[pair[1]]})`,
-    `Round expires ${data.review.expiresAt}`,
+    `Scanned ${data.scannedAt} · ${data.issues.length} visible issues (${data.mapping.id} · ${data.mapping.end})`,
+    ...(data.reviewObservedAt ? [`Review read ${data.reviewObservedAt}`] : []),
+    ...(data.reviewEvidence ? [`Review evidence ${data.reviewEvidence}`] : []),
+    `Recorded outcome for this revision · ${outcome[join]} (Assignee · ${choiceName[pair[0]]}, Reporter · ${choiceName[pair[1]]})`,
+    `Round deadline ${data.review.expiresAt}`,
     'These decisions apply only to the observed revision. Jira may have changed. Refresh before acting.',
   ].join('\n');
 }
 
-export function ReviewPanel({ data, onCast }: { data: Analysis; onCast: (choice: Choice) => void }) {
+export function ReviewPanel({ data, onCast, withinDeadline }: {
+  data: Analysis; onCast: (choice: Choice) => void; withinDeadline: () => boolean;
+}) {
   const { sample, review } = data;
   const { role, state, own, count, pair, join } = review;
   const [selected, select] = useState<Choice | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const receipt = data.source === 'receipt';
-  const canVote = !sample && data.source === 'scan' && data.plan.reviewOpen && state === 'waiting' && role && !own;
+  const eligible = !sample && data.source === 'scan' && data.plan.reviewOpen && state === 'waiting' && role && !own;
+  const canVote = eligible && typeof data.confirmation === 'string' && Boolean(data.confirmation.trim());
 
   useEffect(() => {
     if (!copied) return;
@@ -85,6 +88,7 @@ export function ReviewPanel({ data, onCast }: { data: Analysis; onCast: (choice:
   }, [copied]);
 
   async function copySummary() {
+    if (!withinDeadline()) return;
     const text = formatSummary(data);
     if (!text) return;
     try {
@@ -101,7 +105,7 @@ export function ReviewPanel({ data, onCast }: { data: Analysis; onCast: (choice:
       {count !== undefined && <span className="tag">{count} of 2 recorded</span>}</div>
     {receipt ?
       <p>Applies only to revision <strong>{data.revision.slice(0, 10)}</strong>. Jira may have changed since the scan.
-        {' '}Refresh to check the release again.</p> :
+        {' '}Current readiness is unverified. Refresh to check the release again.</p> :
       <p>The assignee checks delivery readiness. The reporter checks the requested outcome.</p>}
     {!sample && <p className="note"><AlertTriangle aria-hidden="true"/>
       <span><strong>Experimental voting.</strong> Two-person voting and data cleanup still need testing with live Jira accounts. Follow your usual release approval process.</span>
@@ -111,15 +115,16 @@ export function ReviewPanel({ data, onCast }: { data: Analysis; onCast: (choice:
         <p>{explanation[state]}</p>}
       {state === 'waiting' && !role && <p>Only the Jira assignee and reporter can vote.</p>}
       {state === 'waiting' && own && <p><strong>Your decision was {choiceName[own.choice]}.</strong> Recorded {timestamp(own.at)}.</p>}
+      {eligible && !canVote && <p>Voting could not be confirmed for this scan. Refresh before voting.</p>}
       {canVote && <div>
         <h3>Vote as {roleName[role]}</h3>
         <p className="small">{retention}</p>
         <div className="row vote-actions">
-          {choices.map(choice => <button key={choice} onClick={() => select(choice)}>{choiceName[choice]}</button>)}
+          {choices.map(choice => <button key={choice} onClick={() => { if (withinDeadline()) select(choice); }}>{choiceName[choice]}</button>)}
         </div>
       </div>}
       {state === 'complete' && pair && join && <>
-        <h3 className="row">{join === 'BOTH_APPROVE' ? <CheckCheck/> : <AlertTriangle/>}{outcome[join]}</h3>
+        <h3 className="row">{join === 'BOTH_APPROVE' ? <CheckCheck/> : <AlertTriangle/>}Recorded · {outcome[join]}</h3>
         <p>Assignee · <strong>{choiceName[pair[0]]}</strong> &nbsp; Reporter · <strong>{choiceName[pair[1]]}</strong></p>
         <p>These decisions cannot certify current release readiness. LangASG made no changes in Jira.</p>
         <div className="row copy-row">
@@ -134,11 +139,12 @@ export function ReviewPanel({ data, onCast }: { data: Analysis; onCast: (choice:
     {canVote && selected && <Dialog title={'Confirm ' + choiceName[selected]} close={() => select(null)}>
       <p>Record <strong>{choiceName[selected]}</strong> for {data.rootKey} as {roleName[role]}?
         {' '}This decision applies only to revision {data.revision.slice(0, 10)} and is final for this round.</p>
+      <p>Confirm within five minutes of starting the scan or before the round expires, whichever comes first.</p>
       <p>{retention}</p>
       <p className="note"><LockKeyhole/>Both decisions become visible together. A different revision requires a new vote.</p>
       <div className="dialog-actions">
         <button onClick={() => select(null)}>Cancel</button>
-        <button className="primary" onClick={() => onCast(selected)}>Confirm {choiceName[selected]}</button>
+        <button className="primary" onClick={() => { if (withinDeadline()) onCast(selected); }}>Confirm {choiceName[selected]}</button>
       </div>
     </Dialog>}
   </section>;

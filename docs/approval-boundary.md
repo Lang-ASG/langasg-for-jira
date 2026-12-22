@@ -5,7 +5,10 @@ revision in one active review round. **ReadyNow** asks whether the actual releas
 is open, has at least one blocker and has every transitive prerequisite Done at
 the instant of interest. An approval alone cannot answer that question. LangASG
 labels a saved ballot as a receipt. Even after a fresh scan, tool results report
-`readyNow` as `unverified`.
+`readyNow: null`, `readiness: "unverified"` and `deploymentAuthorized: false`.
+[The v2.2.1 model](review-freshness.md) adds request ordering, confirmation
+expiry, round selection and disclosure checks. The three service traces now
+exercise the guarded submission path.
 
 ## Proofs
 

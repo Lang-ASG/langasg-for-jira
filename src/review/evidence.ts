@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { POLICY_VERSION, type Person, type Snapshot } from '../contracts';
+import { POLICY_VERSION, type Join, type Person, type Review, type Snapshot } from '../contracts';
 
 export function eligible(person: Person | null): person is Person {
   return !!person && person.active === true && person.accountType === 'atlassian'
@@ -39,4 +39,30 @@ export type Manifest = ReturnType<typeof manifestOf>;
 
 export function revisionOf(snapshot: Snapshot): string {
   return createHash('sha256').update(JSON.stringify(manifestOf(snapshot))).digest('hex');
+}
+
+export interface SafeReview {
+  state: Review['state'];
+  count?: number;
+  join?: Join;
+}
+
+// Project only aggregate progress, even when the caller has their own receipt.
+function safeReview(value: Review): SafeReview {
+  const { state, count, join } = value;
+  return {
+    state,
+    ...((state === 'waiting' || state === 'complete') && count !== undefined && { count }),
+    ...(state === 'complete' && join !== undefined && { join }),
+  };
+}
+
+// Compare across the panel and the read-only tools without disclosing
+// a raw storage UUID, side-specific receipt or reviewer identity.
+export function aggregate(revision: string, value: Review) {
+  const review = safeReview(value);
+  const reviewEvidence = createHash('sha256').update(JSON.stringify([
+    'langasg/aggregate/v1', revision, value.roundId ?? null, review,
+  ])).digest('hex');
+  return { review, reviewEvidence };
 }

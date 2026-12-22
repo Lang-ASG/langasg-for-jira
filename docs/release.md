@@ -1,6 +1,30 @@
 # LangASG for Jira release record
 
-## Approval and Jira changes · Production 2.2.0
+## LangASG v2.2.1 · December 22, 2026
+
+Production 2.3.0 and development 2.7.0 use the same Forge build, `langasg-c9f2e5fd1cff`. The GitHub release is v2.2.1. The Forge versions are assigned per environment.
+
+[Seven audit cases](hardening.md) cover stale browser responses, conflicting Jira observations, selected scope, non-simultaneous evidence, round changes, expired confirmations and unsupported agent statements. A joint approval describes an observed revision. Current readiness remains unverified. Review policy v4 excludes earlier decisions. Voting stayed off in both environments.
+
+### Verification for v2.2.1
+
+- The 48 application and build checksum lines selected by the command below hash to `c9f2e5fd1cff182b1eab1d258de6168b69fa4066fc5a667dce1a3f1b7f86bb40`. A clean extraction installed locked dependencies with Node 24.24.0, rebuilt the UI identically and reproduced the archive byte for byte. All 131 file checks passed before and after testing. Only this deployment record changed for the final ZIP.
+- TypeScript, 213 Node tests, 19 core Z3 queries, 36 Chromium tests and Forge bundle checks passed. The 20 Chromium audit cases also passed three repetitions each, 60 runs in all. The offline agent checks use real local handlers and constructed messages.
+- [Frozen verification r5](../verification/voting/verified-r5/closure-report.json) passed all ten claim groups with identical outputs across three runs. It covers 67 axiom-free theorems, 818 equations and three pairs of before and after race schedules. The [review freshness model](review-freshness.md) contributes four counterexamples and thirteen new theorems to those totals. The planner has eight further theorems.
+- Forge lint passed in both environments. All three installations were up to date. The app ID, installer and permissions stayed the same.
+
+### Read-only checks on the demo site
+
+| Surface | Forge version | Deployment UTC | LRD-4 revision prefix | Issue + catalog reads | Jira time | Planning |
+| --- | --- | --- | --- | --- | --- | --- |
+| Development issue panel | 2.7.0 | 18:47:00 | `53c4b6282f` | 8 + 2 | 1442 ms | 2 ms |
+| Production global page | 2.3.0 | 18:48:09 | `025b1ee82a` | 8 + 2 | 1240 ms | 3 ms |
+
+These individual observations include installation-specific revisions. Both planners picked LRD-1 with ten logical checks, four evaluations and six reuses. Simulating completion freed LRD-2 and LRD-3 together while the review gate stayed closed. Reset and Refresh restored the plan. The production checkout example showed the shared blocker, both branches and the split rehearsal.
+
+The checks did not change Jira or record votes. Two-account live voting, hosted erasure and installation by an independent administrator remain unverified. The hosted Rovo and remote MCP demonstrations predate this update.
+
+## Previous release · Production 2.2.0
 
 December 22, 2026. A saved decision is a receipt for one observed revision. **Use Analyze or Refresh to check again before acting.** The app withholds a release recommendation on the receipt and keeps a replacement round’s decisions separate. Release tools label current readiness as unverified. Review policy v3 requires new decisions for any older rounds. Live voting remains off.
 
@@ -11,7 +35,7 @@ The [scanner](scan-consistency.md) compares the total and a bounded page of chan
 The 47 application and build checksum lines selected by the command below hash to `8546373be9eb219834e11c3ab964fae0821397715b5137a3658b844d4ca76e23`. The clean archive produced Forge build `langasg-8546373be9eb`. The release record was updated after the checks.
 
 - A clean installation with Node 24.24.0 passed type checking, 171 Node tests, 19 core Z3 queries, 16 Chromium tests and manifest validation. Local Forge lint produced zero warnings and all eight handlers bundled. Authenticated lint passed for both environments.
-- Lean checked eight planner theorems. [Voting verification r3](../verification/voting/verified-r3/closure-report.json) checked nine claim groups with 50 named theorems, 818 equations, 68 focused tests, three paired race replays and two clean rebuilds. Its 47 frozen inputs have root `4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68`.
+- Lean checked eight planner theorems. [Voting verification r3](https://github.com/Lang-ASG/langasg-for-jira/blob/v2.2.0/verification/voting/verified-r3/closure-report.json) checked nine claim groups with 50 named theorems, 818 equations, 68 focused tests, three paired race replays and two clean rebuilds. Its 47 frozen inputs have root `4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68`.
 - Those totals include the [approval boundary](approval-boundary.md) with ten named theorems and nine replay equations. Two distinct authorized approvals establish clearance on the observed revision. The service can see identical reads in a stable run, a run where the blockers are never clear together, and a run with a change immediately before the ballot write. A common observation instant requires additional assumptions.
 - All 121 packaged file hashes matched before and after the clean checks. The UI rebuilt identically and the candidate ZIP repacked byte for byte.
 
