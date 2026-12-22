@@ -119,7 +119,8 @@ export function Help({ close }: { close: () => void }) {
     <h3>Explore without making changes</h3>
     <p>Click any actionable node in the graph or choose Assume Done to test one completion at a time. Inspect plan shows why identical pure checks can share results—formally verified with Lean 4 and Z3—while human reviews always stay separate.</p>
     <h3>Collect two independent reviews</h3>
-    <p>Both Jira reviewers (Assignee and Reporter) must see the same visible issues and links. Individual choices stay hidden until both vote, and any Jira edit starts a fresh revision. Only two approvals recommend release.</p>
+    <p>The assignee and reporter vote on the same observed revision. Their choices stay private until both vote. A receipt records a decision. Refresh to check whether both approvals match the new scan.</p>
+    <p>Jira can change between reads or after the last read. Even matching scans can miss a change that was undone. Always follow your usual release checks.</p>
     <h3>Ask Rovo &amp; MCP</h3>
     <p>Use the LangASG Release Guide in Rovo (or via Atlassian MCP) to ask which blockers to finish first, simulate completing a task, or check review readiness—strictly read-only under your Jira permissions.</p>
   </Dialog>;

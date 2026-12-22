@@ -18,7 +18,9 @@ type Tab = (typeof tabs)[number][0];
 // The server enforces the deadline independently. Drop the old round from a
 // long-lived tab even if the user has not refreshed or wakes from sleep.
 function useRoundExpired({ scannedAt, review: { expiresAt } }: Analysis) {
-  const remaining = expiresAt ? Date.parse(expiresAt) - Date.parse(scannedAt) : Infinity;
+  // Never add transport delay to a round's lifetime. A slow client clock
+  // cannot grant a longer interval than the one measured at scan time.
+  const remaining = expiresAt ? Date.parse(expiresAt) - Math.max(Date.parse(scannedAt), Date.now()) : Infinity;
   const [expired, setExpired] = useState(remaining <= 0);
   useEffect(() => {
     if (!Number.isFinite(remaining)) return;
@@ -40,22 +42,32 @@ function useRoundExpired({ scannedAt, review: { expiresAt } }: Analysis) {
   return expired;
 }
 
-function ReviewPrompt({ data }: { data: Analysis }) {
-  if (data.review.join) return <>{outcome[data.review.join]}. {data.review.join === 'BOTH_APPROVE' ?
-    'Release recommended.' : 'Resolve the hold in Jira, update the release and refresh.'}</>;
+function ReviewPrompt({ data, manualScan }: { data: Analysis; manualScan: boolean }) {
+  const { state, join, pair, expiresAt } = data.review;
+  if (join === 'BOTH_APPROVE') {
+    if (!manualScan || data.source !== 'scan' || !data.plan.reviewOpen || state !== 'complete' ||
+        data.review.count !== 2 || !data.review.roundId ||
+        pair?.[0] !== 'APPROVE' || pair[1] !== 'APPROVE' ||
+        !expiresAt || !(Date.parse(expiresAt) > Date.parse(data.scannedAt))) {
+      return <>Refresh to verify the review.</>;
+    }
+    return <>Both reviewers approved revision {data.revision.slice(0, 10)}. Proceed with your usual release checks.</>;
+  }
+  if (join) return <>{outcome[join]}. Resolve the hold in Jira, update the release and refresh.</>;
   if (data.review.state === 'reviewersNeeded') return <>Set two distinct, active Jira reviewers in Assignee and Reporter.</>;
-  if (data.review.state === 'unavailable') return <>All blockers are clear. Review storage is temporarily unavailable — refresh to retry.</>;
-  if (data.review.state === 'disabled') return <>All blockers are clear. Live voting is off.</>;
-  return <>All blockers are clear. {data.review.count ?? 0} of 2 decisions recorded.</>;
+  if (data.review.state === 'unavailable') return <>Review storage is temporarily unavailable. Refresh to retry.</>;
+  if (data.review.state === 'disabled') return <>Live voting is off.</>;
+  return <>This scan found no open blockers. {data.review.count ?? 0} of 2 decisions recorded.</>;
 }
 
-export function Results({ data, notice, refresh, vote, afterVote, onChangeMapping, panelMode, onOpenFull }: {
-  data: Analysis; notice: string; refresh: () => void; vote: (choice: Choice) => void; afterVote: boolean;
+export function Results({ data, notice, manualScan, refresh, vote, onChangeMapping, panelMode, onOpenFull }: {
+  data: Analysis; notice: string; manualScan: boolean; refresh: () => void; vote: (choice: Choice) => void;
   onChangeMapping?: () => void; panelMode?: boolean; onOpenFull?: () => void;
 }) {
   const { plan: baseline, sample, rootKey, mapping } = data;
+  const receipt = data.source === 'receipt';
   const expired = useRoundExpired(data);
-  const [tab, setTab] = useState<Tab>(afterVote ? 'Review' : 'Dependencies');
+  const [tab, setTab] = useState<Tab>('Dependencies');
   const [selected, select] = useState(baseline.actionable[0]);
   const [why, showWhy] = useState(false);
   const [assumed, setAssumed] = useState(false);
@@ -63,14 +75,14 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
   const [rovoError, setRovoError] = useState('');
 
   useEffect(() => {
-    if (sample) return;
+    if (sample || receipt) return;
     let active = true;
     import('@forge/bridge')
       .then(({ rovo }) => rovo.isEnabled())
       .then(enabled => { if (active) setRovoReady(Boolean(enabled)); })
       .catch(() => { if (active) setRovoReady(false); });
     return () => { active = false; };
-  }, [sample]);
+  }, [sample, receipt]);
 
   const forecast = baseline.whatIf.find(item => item.assumeDone === selected);
   const current = useMemo(() => {
@@ -91,7 +103,7 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
   async function askRovo() {
     const prompt = forecast && selected
       ? `What does finishing ${selected} unlock for ${rootKey}?`
-      : `What is the current blocker and review status for ${rootKey}?`;
+      : `Which blockers and review decisions did you observe for ${rootKey}?`;
     try {
       const { rovo } = await import('@forge/bridge');
       await rovo.open({
@@ -109,7 +121,8 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
   function nextAction() {
     if (!root.blockers.length) return <>No visible blockers. Verify the link type and direction before reviewing.</>;
     if (root.category === 'done') return <>This release is already Done. Voting is closed.</>;
-    if (!forecast) return expired ? 'The review round expired. Refresh to check the latest round.' : <ReviewPrompt data={data}/>;
+    if (!forecast) return expired ? 'The review round expired. Refresh to check the latest round.' :
+      <ReviewPrompt data={data} manualScan={manualScan}/>;
     if (assumed) return <>
       With <Ticket issueKey={selected} sample={sample}/> Done, {forecast.newlyActionable.length ?
         <><TicketList keys={forecast.newlyActionable} sample={sample}/> {forecast.newlyActionable.length === 1 ? 'becomes' : 'become'} actionable.</> :
@@ -120,7 +133,7 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
       <> to unblock <TicketList keys={forecast.newlyActionable} sample={sample}/></>}{forecast.reviewOpen && ' to open the review gate'}.</>;
   }
 
-  return <>
+  const header = <>
     <div className="row spread heading">
       <div className="row">
         <h1><Ticket issueKey={rootKey} sample={sample}/> <span>{root.summary}</span></h1>
@@ -133,16 +146,26 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
       </div>
     </div>
     <div className="row meta">
-      <span><Eye/>{sample ? 'Sample data' : 'Visible to you'}</span>
+      <span><Eye/>{sample ? 'Sample data' : receipt ? 'Visible at scan time' : 'Visible to you'}</span>
       <span><Link2/>{mapping.name} · {direction}
-        {!sample && onChangeMapping && <button type="button" className="meta-link" onClick={onChangeMapping}>Change</button>}
+        {!sample && !receipt && onChangeMapping && <button type="button" className="meta-link" onClick={onChangeMapping}>Change</button>}
       </span>
       <span><Clock3/>Scanned {timestamp(data.scannedAt)}</span>
       {!sample && <span title={data.revision}>Revision {data.revision.slice(0, 10)}</span>}
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
     {rovoError && <p role="alert">{rovoError}</p>}
+  </>;
 
+  const review = expired ?
+    <p className="notice" role="status">The previous round expired. Refresh before reviewing.</p> :
+    <ReviewPanel data={data} onCast={vote}/>;
+  // The final Jira read precedes the vote write. A cast response can show
+  // recorded decisions, but it cannot power the planner or a recommendation.
+  if (receipt) return <>{header}{review}</>;
+
+  return <>
+    {header}
     <section className={'recommendation ' + (assumed ? 'hypothetical' : '')} aria-label="Recommendation">
       <div className="row spread">
         <div className="action-copy" aria-live="polite">
@@ -184,10 +207,8 @@ export function Results({ data, notice, refresh, vote, afterVote, onChangeMappin
     {tab === 'Inspect plan' && <Inspector plan={current.plan} metrics={assumed ? undefined : data.metrics}
       review={assumed || expired ? undefined : data.review}/>}
     {tab === 'Rehearse review' && <Rehearsal/>}
-    {tab === 'Review' && !assumed && (expired ?
-      <p className="notice" role="status">The previous round expired. Refresh before reviewing.</p> :
-      <ReviewPanel data={data} onCast={vote}/>)}
+    {tab === 'Review' && !assumed && review}
     <p className="footnote">{sample ? 'Example only. Run a live Jira scan to collect decisions.' :
-      'Jira may hide links you cannot access. Refresh to check for changes before acting.'}</p>
+      'Jira may hide links or change between reads. This scan cannot certify current release readiness. Refresh before acting.'}</p>
   </>;
 }

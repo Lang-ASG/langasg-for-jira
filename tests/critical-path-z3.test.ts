@@ -43,7 +43,7 @@ test('Z3 critical path — no mismatch on 8 diamond and 64 branching states, key
           category: bit(i) ? 'done' : 'new', statusId: bit(i) ? '2' : '1',
           status: bit(i) ? 'Done' : 'Open', updated: '2026-12-19T00:00:00Z',
         }));
-        const snapshot = { ...assignee, rootKey, issues, mapping, assignee: null, reporter: null };
+        const snapshot = { ...assignee, historyDigest: '0'.repeat(64), rootKey, issues, mapping, assignee: null, reporter: null };
         const result = criticalPath(snapshot, plan(snapshot, { ...assignee, scenario: 'z3' }));
         const { longestChain, remainingCount, steps } = result;
         assert.equal(remainingCount, work.filter((_, i) => !bit(i)).length);

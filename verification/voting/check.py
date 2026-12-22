@@ -25,6 +25,8 @@ TSC = ["node", str(ROOT / "node_modules/typescript/bin/tsc"), "--target", "ES202
        "--strict", "--skipLibCheck", "--esModuleInterop", "--resolveJsonModule", "--types", "node"]
 VERIFIERS = {
     "lean": [], "bridge": [V / "observations.ts"], "replay": [V / "races.ts", V / "repair.patch"],
+    "boundary": [Path("scripts/check-boundary.py"), Path("verification/boundary.ts"),
+                 Path("verification/LangASG.lean")],
     "regression": list(map(Path, TESTS)), "compare": []
 }
 
@@ -77,7 +79,7 @@ def toolchain():
                 "lean": execute(ROOT, [*LEAN, "--version"]).strip(),
                 "patch": execute(ROOT, ["patch", "--version"]).splitlines()[0]}
     lock = json.loads((ROOT / "package-lock.json").read_text())["packages"]
-    for name in ("typescript", "@forge/api", "@forge/kvs", "z3-solver", "@types/node"):
+    for name in ("typescript", "@forge/api", "@forge/kvs", "z3-solver", "@types/node", "tsx"):
         key = "node_modules/" + name
         versions[name] = json.loads((ROOT / key / "package.json").read_text())["version"]
         require(versions[name] == lock[key]["version"], "UNDECLARED_DEPENDENCY " + name)
@@ -137,11 +139,28 @@ def schedules(wd, claim):
     return results
 
 
+def boundary(wd, claim, output):
+    generated = wd / "Replay.lean"
+    log = execute(wd, [sys.executable, "scripts/check-boundary.py", "--output", str(generated)])
+    source = (wd / claim["source"]).read_text()
+    names = ["ApprovalBoundary." + name for name in re.findall(r"^theorem (\w+)", source, re.M)]
+    require(names == claim["theorems"] and len(set(names)) == len(names), "UNMAPPED_IMPLEMENTATION_OBJECT boundary")
+    replay = generated.read_text()
+    rows = ["Replay." + name for name in re.findall(r"^theorem (\w+) : .+ := rfl$", replay, re.M)]
+    require(rows == claim["equations"], "NON_MECHANICAL_CORRESPONDENCE approval replays")
+    expected = [f"'{name}' does not depend on any axioms" for name in names + rows]
+    expected.append("10 approval theorems and 9 equations from 3 TypeScript traces checked without axioms.")
+    require(log.splitlines() == expected, "VERIFIER_FAILURE " + log)
+    if output:
+        shutil.copyfile(generated, output / generated.name)
+    return {"axiom_reports": expected[:-1], "artifact": generated.name, "sha256": digest(generated.read_bytes())}
+
+
 def regression(wd):
     tests = [str(Path("build") / Path(t).with_suffix(".js")) for t in TESTS]
     log = execute(wd, ["node", "--test", "--test-reporter=tap", *tests])
     control = "# Z3 blind review mismatch unsat over 1521 observation pairs, private receipt control sat"
-    for check in ("# tests 37", "# pass 37", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0", control):
+    for check in ("# tests 68", "# pass 68", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0", control):
         require(check in log.splitlines(), "VERIFIER_FAILURE " + check)
     require("Warning:" not in log, "VERIFIER_FAILURE test warning")
     return {"tap": sorted(s for s in log.splitlines() if s.startswith("ok ")), "control": control}
@@ -155,7 +174,7 @@ def build(wd, frozen, output=None):
     (wd / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
     require(snapshot(wd) == frozen, "INPUT_MUTATION")
     execute(wd, TSC + ["--outDir", "build", "verification/voting/observations.ts",
-                       "verification/voting/races.ts", *TESTS])
+                       "verification/voting/races.ts", "verification/boundary.ts", *TESTS])
     results = {}
     for name, claim in CLAIMS.items():
         verifier = claim["verifier"]
@@ -165,6 +184,8 @@ def build(wd, frozen, output=None):
             results[name] = bridge(wd, claim, output)
         elif verifier == "replay":
             results[name] = schedules(wd, claim)
+        elif verifier == "boundary":
+            results[name] = boundary(wd, claim, output)
         elif verifier == "regression":
             results[name] = regression(wd)
         else:
@@ -229,7 +250,7 @@ def verify(out):
         save(out / "provenance.json", provenance)
         save(out / "manifest.json", frozen)
         save(out / "claims.json", SPEC)
-        n = sum(results["Bridge"]["rows"].values())
+        n = sum(results["Bridge"]["rows"].values()) + len(CLAIMS["ApprovalBoundary"]["equations"])
         total = len(CLAIMS)
         report.update(status="VERIFIED", claims=dict(total=total, passed=total, blocked=0, unresolved=0),
                       correspondence=dict(required_objects=n, mapped_objects=n, unmapped_objects=0, ambiguous_objects=0),

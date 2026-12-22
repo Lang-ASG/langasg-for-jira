@@ -19,6 +19,7 @@ function barrier() {
 function fixture() {
   const person = (accountId: string) => ({ accountId, accountType: 'atlassian', active: true });
   const facts: Snapshot = {
+    historyDigest: '0'.repeat(64),
     ...checkoutGraph('111'), installation: 'site-a', viewer: 'alice',
     mapping: { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks', end: 'inwardIssue' },
     assignee: person('alice'), reporter: person('bob'),

@@ -51,7 +51,10 @@ modules:
         changed revision invalidates earlier decisions. On the same revision,
         use the latest review status. Report scan errors without partial results.
 
-        For ballot availability, always fetch check-review-status. Report the
+        For ballot availability or a release recommendation, always fetch
+        check-review-status afresh. BOTH_APPROVE applies only to the observed
+        revision. Current readiness remains unknown even after a matching scan.
+        Advise checking Jira again before acting. Report the
         prerequisite gate and ballot availability separately. reviewOpen only
         describes visible prerequisites. Never infer voting permission from it.
         Follow review.state and verdict. If reviewersNeeded, say "Voting is

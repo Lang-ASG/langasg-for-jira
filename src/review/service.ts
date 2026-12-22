@@ -154,7 +154,7 @@ export function reviewService(store: Store, now = Date.now) {
   }
 
   async function cast(snapshot: Snapshot, plan: Plan, revision: string, choice: Choice,
-                      expectedRoundId?: string): Promise<CastResult> {
+                      expectedRoundId?: string): Promise<CastResult & { recordedRoundId?: string }> {
     try {
       if (revision !== revisionOf(snapshot)) return { status: 'stale' };
       const role = roleOf(snapshot);
@@ -183,8 +183,8 @@ export function reviewService(store: Store, now = Date.now) {
         return { status: 'stale' };
       }
       if (!own) return { status: 'incomplete' };
-      if (own.choice !== choice) return { status: 'conflict' };
-      return { status: saved ? 'saved' : 'alreadyRecorded', receipt: own };
+      if (own.choice !== choice) return { status: 'conflict', recordedRoundId: round.id };
+      return { status: saved ? 'saved' : 'alreadyRecorded', recordedRoundId: round.id, receipt: own };
     } catch {
       return { status: 'incomplete' };
     }

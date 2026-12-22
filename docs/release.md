@@ -1,6 +1,34 @@
 # LangASG for Jira release record
 
-## Jira consistency update · December 22, 2026
+## Approval and Jira changes · Production 2.2.0
+
+December 22, 2026. A saved decision is a receipt for one observed revision. **Use Analyze or Refresh to check again before acting.** The app withholds a release recommendation on the receipt and keeps a replacement round’s decisions separate. Release tools label current readiness as unverified. Review policy v3 requires new decisions for any older rounds. Live voting remains off.
+
+The [scanner](scan-consistency.md) compares the total and a bounded page of change IDs on each issue read. It validates the link mapping before the second issue pass. The existing guards remain in force, including 12 issues, eight direct blockers per issue, four concurrent reads, 24 issue requests plus two catalog requests, 15 seconds including planning and 64 logical checks per reviewer before reuse. Each issue response must fit 1 MiB before parsing and the page must fit 100 entries. The scanner never paginates history or retries automatically. Casting a vote triggers no follow-up scan.
+
+### Verification for 2.2.0
+
+The 47 application and build checksum lines selected by the command below hash to `8546373be9eb219834e11c3ab964fae0821397715b5137a3658b844d4ca76e23`. The clean archive produced Forge build `langasg-8546373be9eb`. The release record was updated after the checks.
+
+- A clean installation with Node 24.24.0 passed type checking, 171 Node tests, 19 core Z3 queries, 16 Chromium tests and manifest validation. Local Forge lint produced zero warnings and all eight handlers bundled. Authenticated lint passed for both environments.
+- Lean checked eight planner theorems. [Voting verification r3](../verification/voting/verified-r3/closure-report.json) checked nine claim groups with 50 named theorems, 818 equations, 68 focused tests, three paired race replays and two clean rebuilds. Its 47 frozen inputs have root `4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68`.
+- Those totals include the [approval boundary](approval-boundary.md) with ten named theorems and nine replay equations. Two distinct authorized approvals establish clearance on the observed revision. The service can see identical reads in a stable run, a run where the blockers are never clear together, and a run with a change immediately before the ballot write. A common observation instant requires additional assumptions.
+- All 121 packaged file hashes matched before and after the clean checks. The UI rebuilt identically and the candidate ZIP repacked byte for byte.
+
+### Read-only checks on the demo site
+
+Forge recorded successful deployments of the same tag. All three installations were up to date. Both environments had no variables before and after deployment. The app ID, requested scopes and installation URL are unchanged. The installer opened with the LangASG name and privacy and support links.
+
+| Surface | Version | Forge UTC | LRD-4 revision prefix | Issue + catalog reads | Jira time | Planning |
+| --- | --- | --- | --- | --- | --- | --- |
+| Development issue panel | 2.6.0 | 17:50:18 | `00a49a4512` | 8 + 2 | 1,212 ms | 2 ms |
+| Production global page | 2.2.0 | 17:51:30 | `3ff941aaff` | 8 + 2 | 1,205 ms | 3 ms |
+
+These are individual observations. The installation is part of each revision. Both planners selected LRD-1 and reported ten logical checks, four evaluations and six reuses. In each environment, simulating completion freed LRD-2 and LRD-3 and left review closed. Reset and Refresh restored the original plan and reported no changes. The production checkout example freed PAY-40 and PAY-41, and the rehearsal retained the split that unsafe reuse erased.
+
+No live Jira edits or ballots were needed. The counterexamples use synthetic data. The recorded Rovo and remote MCP demos predate this version. A separate installation by an external administrator, two-account live voting and hosted erasure remain unverified.
+
+## Previous release · Production 2.1.0 · December 22, 2026
 
 Each live scan now repeats all issue reads and resolves the selected link mapping again before the planner runs. A failed read, observed change or timeout prevents the plan and any ballot write. Both passes share the original 15-second deadline and four-request concurrency cap. The evaluator and its 64-check limit per reviewer are unchanged.
 
@@ -11,7 +39,7 @@ Each live scan now repeats all issue reads and resolves the selected link mappin
 The 47 application and build checksum lines selected by the command below hash to `2084d9a4bc751deb58215354c012bfa40c536afb445426d1416e2119eecf430f`. Forge built `langasg-2084d9a4bc75` from a clean extraction of the candidate archive. The deployment record is added after the hosted checks. Only documentation changes between that candidate and the published package.
 
 - Node 24.24.0 with locked dependencies passed type checking, 158 Node tests, 19 core Z3 queries, the UI build, manifest checks and all 11 Chromium tests. The local Forge checks bundled eight handlers with zero lint warnings. Authenticated lint passed in both environments.
-- Lean checked eight planner theorems. [Voting verification r2](../verification/voting/verified-r2/closure-report.json) covered eight claims, 40 theorems, 809 comparisons, three paired replays and two clean rebuilds. The 39-input root is `077e3fb453b3293f1aa6c27b85ab6de15c0bc41b1059ea6b2b4ba2962530464d`. The original r1 record remains in Git.
+- Lean checked eight planner theorems. [Voting verification r2](https://github.com/Lang-ASG/langasg-for-jira/blob/v2.1.0/verification/voting/verified-r2/closure-report.json) covered eight claims, 40 theorems, 809 comparisons, three paired replays and two clean rebuilds. The 39-input root is `077e3fb453b3293f1aa6c27b85ab6de15c0bc41b1059ea6b2b4ba2962530464d`. The original r1 record remains in Git.
 - All 115 packaged file hashes matched before and after testing. The rebuilt UI matched the packaged UI. Repacking reproduced the candidate ZIP byte for byte.
 
 ### Read-only Jira smoke checks

@@ -24,9 +24,9 @@ function history(A: number, B: number, changes: string[]) {
   return { reads, everReady };
 }
 
-for (const advancing of [true, false]) {
-  const clock = advancing ? 'advancing' : 'unchanged';
-  test(`double collect with ${clock} timestamps over all bounded A1 B1 A2 B2 histories`, async t => {
+for (const evidence of ['advancing timestamps', 'advancing changelogs only', 'unchanged evidence']) {
+  const advancing = evidence !== 'unchanged evidence';
+  test(`double collect with ${evidence} over all bounded A1 B1 A2 B2 histories`, async t => {
     const { data, reader } = setup(checkoutGraph('111'));
     let accepted = 0, rejected = 0, impossibleFirst = 0;
     const impossibleAccepted: string[] = [];
@@ -45,8 +45,11 @@ for (const advancing of [true, false]) {
             const version = versions[index++];
             const status = done(version) ? issue.fields.status :
               { id: '1', name: 'Open', statusCategory: { key: 'new' } };
-            const updated = new Date(advancing ? version * 1000 : 0).toISOString();
-            return { ...issue, fields: { ...issue.fields, status, updated } };
+            const updated = new Date(evidence === 'advancing timestamps' ? version * 1000 : 0).toISOString();
+            const total = evidence === 'advancing changelogs only' ? version : 0;
+            const histories = Array.from({ length: total }, (_, i) => ({ id: String(i + 1) }));
+            const changelog = { startAt: 0, maxResults: 100, total, histories };
+            return { ...issue, changelog, fields: { ...issue.fields, status, updated } };
           },
         };
 
@@ -79,7 +82,7 @@ for (const advancing of [true, false]) {
   });
 }
 
-test('a mutation after the issue rereads can make the returned plan stale', async () => {
+test('reopening a blocker during catalog validation is now caught by the issue rereads', async () => {
   const { reader, data } = setup(checkoutGraph('111'));
   const catalog = reader.linkTypes;
   let calls = 0;
@@ -92,7 +95,28 @@ test('a mutation after the issue rereads can make the returned plan stale', asyn
     return catalog(signal);
   };
   const run = () => scan(reader, assignee, analyzeInput.rootKey, { standard: true });
-  assert.equal((await run()).plan.reviewOpen, true);
+  await assert.rejects(run(), /changing data/);
   assert.equal(calls, 2);
+  assert.equal((await run()).plan.reviewOpen, false);
+});
+
+test('a fresh edit after the last issue observation can still make the returned plan stale', async () => {
+  const { reader, data } = setup(checkoutGraph('111'));
+  let aReads = 0;
+  const read = reader.issue;
+  reader.issue = async (key, signal) => {
+    const response = await read(key, signal);
+    // The reader has already captured the blocker's final response.
+    if (key === a && ++aReads === 2) {
+      const issue = data.get(a)!;
+      issue.fields.status = { id: '1', name: 'Open', statusCategory: { key: 'new' } };
+      issue.fields.updated = '2026-12-19T12:00:01.000Z';
+      issue.changelog = { startAt: 0, maxResults: 100, total: 1, histories: [{ id: '1' }] };
+    }
+    return response;
+  };
+  const run = () => scan(reader, assignee, analyzeInput.rootKey, { standard: true });
+  assert.equal((await run()).plan.reviewOpen, true);
+  assert.equal(data.get(a)!.fields.status.name, 'Open');
   assert.equal((await run()).plan.reviewOpen, false);
 });

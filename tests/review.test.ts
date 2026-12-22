@@ -16,6 +16,7 @@ const person = (accountId: string): Person => ({ accountId, accountType: 'atlass
 function snapshot(viewer = 'alice'): Snapshot {
   return {
     ...checkoutGraph('111'),
+    historyDigest: '0'.repeat(64),
     installation: 'site-a', viewer,
     mapping: { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks', end: 'inwardIssue' },
     assignee: person('alice'), reporter: person('bob'),
@@ -41,7 +42,9 @@ test('canonical revision ignores caller, order and display text but binds identi
   other.issues[0].summary = 'Different display language';
   other.issues[0].status = 'À faire';
   assert.equal(revisionOf(other), reference);
+  assert.throws(() => revisionOf({ ...other, historyDigest: '' }));
   const changes: ((f: Snapshot) => void)[] = [
+    f => { f.historyDigest = 'a'.repeat(64); },
     f => f.installation = 'site-b',
     f => f.rootKey = 'PAY-40',
     f => f.issues[0].id = '999',
@@ -93,8 +96,8 @@ test('role is server-derived, retries are idempotent, and a peer sees no choice 
   const first = await vote(alice, 'HOLD');
   assert.equal(first.status, 'saved');
   store.time += 1000;
-  assert.deepEqual(await vote(alice, 'HOLD'), { status: 'alreadyRecorded', receipt: first.receipt });
-  assert.deepEqual(await vote(alice, 'APPROVE'), { status: 'conflict' });
+  assert.deepEqual(await vote(alice, 'HOLD'), { status: 'alreadyRecorded', recordedRoundId: first.recordedRoundId, receipt: first.receipt });
+  assert.deepEqual(await vote(alice, 'APPROVE'), { status: 'conflict', recordedRoundId: first.recordedRoundId });
   const own = await see(alice);
   assert.equal(own.role, 'assignee');
   assert.deepEqual(own.own, first.receipt);

@@ -24,6 +24,7 @@ function rawIssue(graph: Graph, key: string) {
   ];
   return {
     id: issue.id, key,
+    changelog: { startAt: 0, maxResults: 100, total: 0, histories: [] as { id: string }[] },
     fields: {
       summary: issue.summary, updated: issue.updated, issuelinks,
       status: { name: issue.status, id: issue.statusId, statusCategory: { key: issue.category } },

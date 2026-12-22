@@ -23,7 +23,7 @@ npm run test:ui
 ## What a passing run covers
 
 - Type checking, all Node test files, local MCP sessions, Z3 checks, a fresh UI build, manifest validation and local Forge lint and bundling.
-- Planner proofs in Lean and [frozen voting verification](../verification/voting/README.md). The voting runner checks the input hashes, proves the voting claims, compares TypeScript observations to Lean and replays the three red-team schedules against both the reconstructed original and repaired services. It checks determinism across two additional clean builds. All reconstruction takes place in temporary directories.
+- Planner and [approval boundary proofs](approval-boundary.md) in Lean and [frozen voting verification](../verification/voting/README.md). The voting runner checks the input hashes, proves the voting claims, compares TypeScript observations to Lean and replays the three red-team schedules against both the reconstructed original and repaired services. It checks determinism across two additional clean builds. All reconstruction takes place in temporary directories.
 - Playwright tests against the built application served on loopback in headless Chromium.
 - Release file selection, SHA-256 checks and a byte-for-byte repack of an extracted archive. A separate clean installation and rebuild is recorded for the delivered ZIP.
 

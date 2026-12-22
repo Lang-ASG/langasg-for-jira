@@ -34,6 +34,8 @@ Omit unused optional inputs entirely, including both mapping inputs for standard
 
 Call `check-review-status` with the release key and any confirmed mapping. Distinguish the prerequisite gate from the actual review state. Report unfinished visible blockers, aggregate state and the count only when returned. Include a joint outcome only from `review.join`. Never infer a missing count or speculate about a pending choice. Use the latest status even when the revision is unchanged. If the revision changes, earlier decisions no longer apply.
 
+Always call `check-review-status` afresh for a release recommendation. `BOTH_APPROVE` applies only to that observed revision. Cite the scan time and revision. Current readiness remains unknown (`readyNow: "unverified"`) because Jira can change between reads or after the last observation. Ask the reader to check Jira again before acting. A saved ballot is only a receipt.
+
 When asked if someone can submit a ballot, check `review.state` and `verdict` on a fresh scan. An open prerequisite gate (`reviewOpen: true`) alone gives no voting permission.
 
 - For `reviewersNeeded`, say “Voting is unavailable. Two eligible reviewers are required.” This holds even when all visible prerequisites are Done.

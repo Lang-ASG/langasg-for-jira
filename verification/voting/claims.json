@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "closure_id": "langasg-voting-20261222-r2",
+  "closure_id": "langasg-voting-20261222-r3",
   "required_clean_builds": 2,
   "determinism": true,
   "policy": "All claims required. Unresolved items, warnings, mismatches and nonzero verifier exits block. No manual overrides. No network or model calls.",
@@ -15,10 +15,10 @@
     "host": "Local OS, hardware, filesystem, Python standard library including SHA-256 and GNU patch. No adversarial changes during execution.",
     "lean": "Lean 4.37.1 elaborator, kernel, Std and axiom reporting. Closed equations checked by kernel reduction.",
     "runtime": "Node, TypeScript and installed dependencies from package-lock.json including Forge libraries and Z3. Installed npm tree is trusted, not rebuilt. Tool versions are recorded.",
-    "verifiers": "check.py, the observation encoder, identity normalization, schedule drivers, fixtures, tests and claim definitions. The bridge covers concrete executions only.",
+    "verifiers": "check.py, the observation encoder, check-boundary.py and its TypeScript replay, identity normalization, schedule drivers, fixtures, tests and claim definitions. The bridge covers concrete executions only.",
     "storage": "Conditional insert and point reads are linearizable. UUIDs are unique. Transaction deletes are atomic. No premature expiry or external writes. No physical eviction or reuse between a locked UUID check and delete commit. Lease covers acquisition through commit, strictly under one hour.",
     "time": "Exact integer milliseconds in supported Date range. Storage time nondecreasing and within 300000 ms of local time. No backward jumps before opening. Seals survive the 600000 ms overlap from insertion. A surviving round has immutable, unexpired receipts.",
-    "scope": "Authoritative authenticated identity, fresh validated snapshots, eligibility inputs, correct revision and installation binding, valid choice parsing and round selection are inputs to the core model. Lost acknowledgements and stale reads are separate fixture checks."
+    "scope": "Authoritative authenticated identity, validated observations without an assumption of current readiness, eligibility inputs, correct revision and installation binding, valid choice parsing and round selection are inputs to the core model. Lost acknowledgements and stale reads are separate fixture checks."
   },
   "excluded": [
     "Global equivalence between TypeScript and Lean",
@@ -217,17 +217,54 @@
         }
       }
     },
+    "ApprovalBoundary": {
+      "class": "PROVED",
+      "statement": "Approval binds two distinct votes to a cleared observed revision. Present readiness requires extra evidence. Stable, invisible ABA and late-edit service traces agree with the Lean witnesses.",
+      "verifier": "boundary",
+      "source": "verification/ApprovalBoundary.lean",
+      "requires": [
+        "Voting"
+      ],
+      "theorems": [
+        "ApprovalBoundary.approval_sources",
+        "ApprovalBoundary.approved_observation",
+        "ApprovalBoundary.approved_with_current_inputs",
+        "ApprovalBoundary.common_discovery_cut",
+        "ApprovalBoundary.stable_approval",
+        "ApprovalBoundary.aba_witness",
+        "ApprovalBoundary.late_witness",
+        "ApprovalBoundary.approval_does_not_imply_ready",
+        "ApprovalBoundary.ready_without_approval",
+        "ApprovalBoundary.indistinguishable"
+      ],
+      "equations": [
+        "Replay.stable_states",
+        "Replay.stable_reads",
+        "Replay.stable_outcome",
+        "Replay.aba_states",
+        "Replay.aba_reads",
+        "Replay.aba_outcome",
+        "Replay.late_states",
+        "Replay.late_reads",
+        "Replay.late_outcome"
+      ],
+      "pass": "Ten axiom-free named proofs and nine closed replay equations under the explicit model conditions."
+    },
     "Regression": {
       "class": "TESTED",
-      "statement": "Voting, lifecycle, cleanup and rollover fixtures, plus Z3 visibility comparison and positive control",
+      "statement": "Voting, lifecycle, cleanup, rollover and bounded scan and receipt fixtures, plus Z3 visibility comparison and positive control",
       "verifier": "regression",
-      "pass": "37 passing tests, no skips, mismatch unsat and receipt control sat over 1521 pairs",
+      "pass": "68 passing tests, no skips, mismatch unsat and receipt control sat over 1521 pairs",
       "suites": [
         "review",
         "release-lifecycle",
         "blind-review-z3",
         "cleanup-race",
-        "rollover"
+        "rollover",
+        "approval-boundary",
+        "scan-ballot",
+        "scan-consistency",
+        "scan-validation"
       ]
     },
     "Rebuild": {
@@ -241,6 +278,7 @@
         "ReviewErase",
         "Bridge",
         "Schedules",
+        "ApprovalBoundary",
         "Regression"
       ],
       "pass": "both rebuild records and deterministic output digests equal the initial run"

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { checkoutGraph } from '../src/planner';
-import { assignee, reporter, setup } from '../tests/jira-fixture';
+import { analyzeInput, assignee, reporter, setup } from '../tests/jira-fixture';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const recommendation = (page: Page) => page.getByRole('region', { name: 'Recommendation' });
@@ -74,17 +74,10 @@ async function mountBridge(page: Page, options: BridgeOptions) {
   let themed = false;
 
   if (options.preVoteReporter) {
-    const first = await service.analyze(reporter, {
-      rootKey: 'PAY-42',
-      mapping: { ...fixture.types[0], end: 'inwardIssue' },
-    });
+    const first = await service.analyze(reporter, analyzeInput);
     if (!first.ok) throw new Error('Pre-vote analyze failed');
-    await service.cast(reporter, {
-      rootKey: 'PAY-42',
-      mapping: { ...fixture.types[0], end: 'inwardIssue' },
-      revision: first.revision,
-      choice: 'APPROVE',
-    });
+    const vote = await service.cast(reporter, { ...analyzeInput, revision: first.revision, choice: 'APPROVE' });
+    expect(vote.status).toBe('saved');
   }
 
   await page.exposeFunction('forgeTestCall', (method: string, args: Record<string, unknown>) => {
@@ -160,7 +153,7 @@ test('simulation and rehearsal never invoke cast, refresh shows changes and revo
   expect(calls).toEqual(['listLinkTypes', 'analyze', 'analyze', 'analyze']);
 });
 
-test('review confirmation uses single-scan cast analysis and copies completed decision summary', async ({ page }) => {
+test('confirmation produces a revision-bound receipt and summary without an extra scan', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const { calls } = await openJira(page, '111', { preVoteReporter: true });
   await button(page, 'Review').click();
@@ -172,15 +165,111 @@ test('review confirmation uses single-scan cast analysis and copies completed de
   await button(page, 'Hold').click();
   await button(page, 'Confirm Hold').click();
   await expect(page.getByRole('status')).toContainText('Decision saved.');
+  await expect(page.getByRole('heading', { name: 'Decision receipt' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Split', exact: true })).toBeVisible();
   await expect(button(page, 'Approve')).toHaveCount(0);
-  // cast() returns the refreshed Analysis directly, avoiding a redundant follow-up analyze call.
+  await expect(recommendation(page)).toHaveCount(0);
   expect(calls).toEqual(['listLinkTypes', 'analyze', 'cast']);
+  const revision = await page.getByText(/^Revision /).getAttribute('title');
+  expect(revision).toMatch(/^[a-f0-9]{64}$/);
   await button(page, 'Copy decision summary').click();
   await expect(button(page, 'Copied summary')).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain('LangASG Release Decision — PAY-42: Release check');
-  expect(copied).toContain('Outcome: Split (Assignee: Hold, Reporter: Approve)');
+  expect(copied).toContain('LangASG review record · PAY-42 · Release check');
+  expect(copied).toContain('Revision ' + revision);
+  expect(copied).toContain('Recorded outcome · Split (Assignee · Hold, Reporter · Approve)');
+  expect(copied).toContain('Jira may have changed. Refresh before acting.');
+});
+
+test('a lost cast acknowledgement cannot trigger a silent scan or restore the old plan', async ({ page }) => {
+  const { calls, service, store } = await openJira(page, '111', { preVoteReporter: true });
+  const cast = service.cast;
+  service.cast = async (...args) => {
+    await cast(...args);
+    throw new Error('Lost reply');
+  };
+  const writes = store.writes;
+  await button(page, 'Review').click();
+  await button(page, 'Approve').click();
+  await button(page, 'Confirm Approve').click();
+  await expect(page.getByRole('alert')).toContainText('The vote could not be verified.');
+  expect(store.writes).toBe(writes + 1);
+  expect(calls).toEqual(['listLinkTypes', 'analyze', 'cast']);
+  await expect(recommendation(page)).toHaveCount(0);
+  await expect(button(page, 'Approve')).toHaveCount(0);
+  await button(page, 'Refresh').click();
+  await expect(recommendation(page)).toContainText('Both reviewers approved revision');
+  expect(calls).toEqual(['listLinkTypes', 'analyze', 'cast', 'analyze']);
+});
+
+test('history evidence invalidates approvals even when the visible issue fields return to their old values', async ({ page }) => {
+  const { data, calls } = await openJira(page, '111', { preVoteReporter: true });
+  await button(page, 'Review').click();
+  await button(page, 'Approve').click();
+  await button(page, 'Confirm Approve').click();
+  await expect(page.getByRole('heading', { name: 'Decision receipt' })).toBeVisible();
+  await button(page, 'Refresh').click();
+  await expect(recommendation(page)).toContainText('Both reviewers approved revision');
+  const previous = await page.getByText(/^Revision /).getAttribute('title');
+  // The issue's current status and updated timestamp are identical. Only
+  // the visible history of the two transitions distinguishes this ABA.
+  data.get('PAY-40')!.changelog = {
+    startAt: 0, maxResults: 100, total: 2, histories: [{ id: '701' }, { id: '702' }],
+  };
+  await button(page, 'Refresh').click();
+  await expect(page.getByRole('status')).toContainText('The review evidence changed. New revision.');
+  expect(await page.getByText(/^Revision /).getAttribute('title')).not.toBe(previous);
+  await expect(recommendation(page)).toContainText('0 of 2 decisions recorded.');
+  await button(page, 'Review').click();
+  await expect(button(page, 'Copy decision summary')).toHaveCount(0);
+  await expect(button(page, 'Approve')).toBeVisible();
+  expect(calls).toEqual(['listLinkTypes', 'analyze', 'cast', 'analyze', 'analyze']);
+});
+
+test('the UI rejects a cast labelled as a fresh scan and a scan labelled as a receipt', async ({ page }) => {
+  const { calls, service } = await openJira(page, '111', { preVoteReporter: true });
+  const cast = service.cast;
+  service.cast = async (...args) => {
+    const result = await cast(...args);
+    if (result.analysis) result.analysis.source = 'scan';
+    return result;
+  };
+  await button(page, 'Review').click();
+  await button(page, 'Approve').click();
+  await button(page, 'Confirm Approve').click();
+  await expect(page.getByRole('alert')).toContainText('The vote could not be verified.');
+  await expect(recommendation(page)).toHaveCount(0);
+  expect(calls).toEqual(['listLinkTypes', 'analyze', 'cast']);
+
+  const analyze = service.analyze;
+  service.analyze = async (...args) => {
+    const result = await analyze(...args);
+    if (result.ok) result.source = 'receipt';
+    return result;
+  };
+  await button(page, 'Refresh').click();
+  await expect(page.getByRole('alert')).toContainText('Could not verify a fresh Jira scan.');
+  await expect(recommendation(page)).toHaveCount(0);
+  await expect(button(page, 'Copy decision summary')).toHaveCount(0);
+});
+
+test('the issue panel can show recorded approvals but a recommendation requires explicit refresh', async ({ page }) => {
+  const { calls, service } = await mountBridge(page, { bits: '111', panelIssueKey: 'PAY-42', preVoteReporter: true });
+  const result = await service.analyze(assignee, analyzeInput);
+  if (!result.ok) throw new Error(result.message);
+  const vote = await service.cast(assignee, {
+    ...analyzeInput, revision: result.revision, roundId: result.review.roundId, choice: 'APPROVE',
+  });
+  expect(vote.status).toBe('saved');
+  await page.goto('/');
+  await button(page, 'Review').click();
+  await expect(page.getByRole('heading', { name: 'Both approve', exact: true })).toBeVisible();
+  await expect(recommendation(page)).toContainText('Refresh to verify the review.');
+  await expect(recommendation(page)).not.toContainText('Proceed with your usual release checks.');
+  expect(calls).toEqual(['listLinkTypes', 'analyze']);
+  await button(page, 'Refresh').click();
+  await expect(recommendation(page)).toContainText('Both reviewers approved revision');
+  expect(calls).toEqual(['listLinkTypes', 'analyze', 'analyze']);
 });
 
 test('jira:issuePanel auto-loads standard Blocks, opens Rovo with context, and links to full planner', async ({ page }) => {

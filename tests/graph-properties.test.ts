@@ -93,6 +93,7 @@ function verify(edges: number[][], expanded: number, mask: number) {
   let firstTrace: string[] | undefined;
   for (const order of [issues, reversed]) {
     const snapshot: Snapshot = {
+      historyDigest: '0'.repeat(64),
       ...assignee, mapping, rootKey: key(size - 1), issues: order, assignee: null, reporter: null,
     };
     const original = structuredClone(snapshot);

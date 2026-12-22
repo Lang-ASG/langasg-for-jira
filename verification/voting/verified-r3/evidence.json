@@ -1,0 +1,489 @@
+{
+  "ApprovalBoundary": {
+    "claim_id": "ApprovalBoundary",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": {
+      "artifact": "Replay.lean",
+      "axiom_reports": [
+        "'ApprovalBoundary.approval_sources' does not depend on any axioms",
+        "'ApprovalBoundary.approved_observation' does not depend on any axioms",
+        "'ApprovalBoundary.approved_with_current_inputs' does not depend on any axioms",
+        "'ApprovalBoundary.common_discovery_cut' does not depend on any axioms",
+        "'ApprovalBoundary.stable_approval' does not depend on any axioms",
+        "'ApprovalBoundary.aba_witness' does not depend on any axioms",
+        "'ApprovalBoundary.late_witness' does not depend on any axioms",
+        "'ApprovalBoundary.approval_does_not_imply_ready' does not depend on any axioms",
+        "'ApprovalBoundary.ready_without_approval' does not depend on any axioms",
+        "'ApprovalBoundary.indistinguishable' does not depend on any axioms",
+        "'Replay.stable_states' does not depend on any axioms",
+        "'Replay.stable_reads' does not depend on any axioms",
+        "'Replay.stable_outcome' does not depend on any axioms",
+        "'Replay.aba_states' does not depend on any axioms",
+        "'Replay.aba_reads' does not depend on any axioms",
+        "'Replay.aba_outcome' does not depend on any axioms",
+        "'Replay.late_states' does not depend on any axioms",
+        "'Replay.late_reads' does not depend on any axioms",
+        "'Replay.late_outcome' does not depend on any axioms"
+      ],
+      "sha256": "208e83fa699df4328b7c3a5749717fd9baecd33df0b080a24206c8eaffcb0fdc"
+    },
+    "status": "PASS",
+    "verifier_hash": "46b82796e15e4f6b7c1cf01ac783014e99f30f1983b8fa428710b475f36cc9a3",
+    "verifier_id": "boundary"
+  },
+  "Bridge": {
+    "claim_id": "Bridge",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": {
+      "artifact": "Equations.lean",
+      "rows": {
+        "explain": 27,
+        "gate": 512,
+        "page": 27,
+        "reviewStatus": 27,
+        "transition": 216
+      },
+      "sha256": "fd206671c043c78a23ed07190276158968d55e33eafb8318a223ae42e0e7e949"
+    },
+    "status": "PASS",
+    "verifier_hash": "d759dabd7bd0bb36ddfd04856a67100238eb0073d069ec8f9b9a495922b66bbe",
+    "verifier_id": "bridge"
+  },
+  "Rebuild": {
+    "claim_id": "Rebuild",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": {
+      "compiled": {
+        "baseline/build/src/contracts.js": "893674b7d0bab3d54243f8d5baf8d1dda610bb3a207f40d795342a4286ddd624",
+        "baseline/build/src/planner/engine.js": "e5ecde87900ebe320868ffdb85c5f7a907908d583eb1f43f84f70dd5ceb7fa1c",
+        "baseline/build/src/planner/gates.js": "4140388c6ab6ecf6b357518ff8919df8b038da9317d34ebf65c549e3d3fbc153",
+        "baseline/build/src/planner/index.js": "da3654759fbf986e6d6ad628d54ba8201244498c074414de95770e9e7c06c9ad",
+        "baseline/build/src/review/evidence.js": "4e45745b98217a581adebe7aff7201a873e7690cac431da5809821602293fbaf",
+        "baseline/build/src/review/privacy.js": "0626bc6098154d6c7bb9c18b34e566111b0817d9ed876a04c7ad6c1a9f9077ca",
+        "baseline/build/src/review/service.js": "906f07c868eaa0007507b6cc09f605eff364451b19ef0ec66575ffa5e5bc5719",
+        "baseline/build/src/review/storage.js": "7b1dcc3f5b0aae7fe2d96324207d4eaaecc2a5a67ec385367c60d53edb79eb92",
+        "baseline/build/tests/review-store.js": "8cd8a6ccac03b4e9ae0f459d9df4253ce893ae48e0813812602850498e95eab6",
+        "baseline/build/verification/voting/races.js": "403d6ef75f54ba9474ae5d173176402dc0e226df99bf9c8b3db6f8982f59f3d8",
+        "build/src/contracts.js": "893674b7d0bab3d54243f8d5baf8d1dda610bb3a207f40d795342a4286ddd624",
+        "build/src/critical-path.js": "9965901d83e27f5847f12434e2f67e27744011a51dc071479ebfefc304d4ce49",
+        "build/src/explain.js": "fcd949138983567ce46cdb24b8c4ae66b4a91a2bec3a89f36db5b3fc8707a42a",
+        "build/src/picker.js": "8b2485635d5080d2236702ad1481788941ef338d6e746a13b9268b18f17523e5",
+        "build/src/planner/engine.js": "e5ecde87900ebe320868ffdb85c5f7a907908d583eb1f43f84f70dd5ceb7fa1c",
+        "build/src/planner/gates.js": "4140388c6ab6ecf6b357518ff8919df8b038da9317d34ebf65c549e3d3fbc153",
+        "build/src/planner/index.js": "da3654759fbf986e6d6ad628d54ba8201244498c074414de95770e9e7c06c9ad",
+        "build/src/releases.js": "34b876ccfece34876cd09c10648e4f65321103816810b891e9dae668d34c91b8",
+        "build/src/review/evidence.js": "4e45745b98217a581adebe7aff7201a873e7690cac431da5809821602293fbaf",
+        "build/src/review/index.js": "5e10a43fe4243942714eaadd29897b990eec0b653776f9fa33b1491a19170090",
+        "build/src/review/privacy.js": "53264ed87bb4a6ad6697d70074d22e95bd48a2c7c62761ad7c6d71c6f568360b",
+        "build/src/review/service.js": "a095c433b5b025f3ba1db9ccb897b69dc297b496b222a60263a1c82ee98922ae",
+        "build/src/review/storage.js": "7b1dcc3f5b0aae7fe2d96324207d4eaaecc2a5a67ec385367c60d53edb79eb92",
+        "build/src/scan.js": "c0f63e16874db855329446e5d7e47d18bd810bfd02474c18d82c94bce9390145",
+        "build/tests/approval-boundary.test.js": "115db911f9b319ca6a40255e9d521df6362582b50878adc4a76f9ec306799a9e",
+        "build/tests/blind-review-z3.test.js": "5526cb63bc47a6288187cfacb34b9abe3bc539346e4a99aede6820901f0bacc4",
+        "build/tests/cleanup-race.test.js": "0ebffcf1905a206c1dc7a9d84fe7dca9ed740933f6779cb1bfddd975be0962df",
+        "build/tests/fixtures/LangASG-acceptance.json": "597f4c3417139727c51c895f22f34fc23f0b9862a0705b997fc10230987f1a68",
+        "build/tests/jira-fixture.js": "25c056088a0676a17e63922639e5dc8df29232854b4190db0ad1940dc38400a4",
+        "build/tests/release-lifecycle.test.js": "1ebc88240568cd2fb4b86080c9619cfe9edcd856c37bc2a082f2a1d3af1eb663",
+        "build/tests/review-store.js": "8cd8a6ccac03b4e9ae0f459d9df4253ce893ae48e0813812602850498e95eab6",
+        "build/tests/review.test.js": "0fab6f1f2aa32124265c3af32506bdf3f653500a0e47f226084ec8a3740b41ca",
+        "build/tests/rollover.test.js": "16094efa270b43780e8e218ced2460db81d6f881da04c2ec1dd144a1ff223a7b",
+        "build/tests/scan-ballot.test.js": "931ada97321ab38a1e121f2d8ce3623e938b075a553ac2119abdb29ebea7e522",
+        "build/tests/scan-consistency.test.js": "5772341dc01daedabcd92ba853fd2a0eb7b097318cbc1a7864d778a8d86b32ed",
+        "build/tests/scan-validation.test.js": "9ff2a109ae1e15a049444890f42a71c1fa8e8f36293910efbea04fc9fcf0a50b",
+        "build/verification/boundary.js": "c7d4a992731dafdb3ec0a63c1eaf23af67e8901f146e4cd709615a70e8d843dd",
+        "build/verification/voting/observations.js": "679766ab7df5e05fdff0219c6deaa1f9beb544d7123bae6693248b0d8af340e4",
+        "build/verification/voting/races.js": "403d6ef75f54ba9474ae5d173176402dc0e226df99bf9c8b3db6f8982f59f3d8"
+      },
+      "digests": [
+        "b9a445ba52946ebd423b09429ac9684ded24f0dfe55d90acda594c4b7428fbe6",
+        "b9a445ba52946ebd423b09429ac9684ded24f0dfe55d90acda594c4b7428fbe6",
+        "b9a445ba52946ebd423b09429ac9684ded24f0dfe55d90acda594c4b7428fbe6"
+      ]
+    },
+    "status": "PASS",
+    "verifier_hash": "dae3049297449198135c41832a0e7400235a8f57ffec68a2ef6a4e99571902b8",
+    "verifier_id": "compare"
+  },
+  "Regression": {
+    "claim_id": "Regression",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": {
+      "control": "# Z3 blind review mismatch unsat over 1521 observation pairs, private receipt control sat",
+      "tap": [
+        "ok 1 - neither a receipt nor a fresh matching scan asserts current readiness",
+        "ok 10 - a prior approval no longer applies after shared prerequisite reopened",
+        "ok 11 - a prior approval no longer applies after root closed",
+        "ok 12 - a prior approval no longer applies after reporter deactivated",
+        "ok 13 - a prior approval no longer applies after reporter replaced",
+        "ok 14 - a prior approval no longer applies after branch disconnected",
+        "ok 15 - a prior approval no longer applies after timestamp changed",
+        "ok 16 - a failed scan cannot resurrect approved evidence, and restoring access recovers the same round",
+        "ok 17 - expiry clears approval without changing Jira revision or reviving stale confirmations",
+        "ok 18 - account update clears approval without changing Jira revision or reviving stale confirmations",
+        "ok 19 - privacy erasure during the second vote removes the late ballot and prevents a join",
+        "ok 2 - a replacement round cannot supply the aggregate for a saved receipt",
+        "ok 20 - canonical revision ignores caller, order and display text but binds identity, topology and status facts",
+        "ok 21 - blocked, closed, unmapped work and ineligible identities cannot write",
+        "ok 22 - role is server-derived, retries are idempotent, and a peer sees no choice until the join",
+        "ok 23 - opposite concurrent choices race on one immutable slot, with a single shared round for both roles",
+        "ok 24 - lost write acknowledgements recover only from verified point reads",
+        "ok 25 - changed viewer scope, site, reviewer, or timestamp invalidates a complete pair",
+        "ok 26 - a mismatched manifest under the right digest fails closed",
+        "ok 27 - expiry is rolling, shared by all records, and stale confirmations cannot reopen the old round",
+        "ok 28 - expired ballot metadata or a write crossing the deadline cannot complete a pair",
+        "ok 29 - daily privacy scan pages, deduplicates by oldest observation, and erases every affected round",
+        "ok 3 - Z3 compares full tool responses across ballot values, arrival orders and viewers",
+        "ok 30 - an invalidation removes all associated revisions, both ballots, and reporting metadata",
+        "ok 31 - Forge adapter requests creation and expiry metadata, uses conditional TTL writes, and commits privacy erasure",
+        "ok 32 - cross-week boundary race deterministically selects the earlier bucket instead of bricking voting",
+        "ok 33 - clock skew tolerance accepts bounded KVS skew at week boundaries and rejects stale or invalid rounds",
+        "ok 34 - storage errors and privacy cleanup failures log sanitized diagnostics without PII",
+        "ok 35 - a later Privacy API failure leaves earlier batch receipts in place for retry",
+        "ok 36 - a configured privacy cycle can revisit active accounts before round expiry",
+        "ok 37 - a lost seal acknowledgement is recovered by reading the identity-free marker",
+        "ok 38 - a missing or too-short marker fails closed until late previous claims cannot qualify",
+        "ok 39 - a transient competing bucket never lets a failed retry erase the winner\u2019s slot",
+        "ok 4 - competing erasure rejects before checkpointing and leaves the first transaction intact",
+        "ok 40 - validation stops the first ballot when reporter deactivated",
+        "ok 41 - validation stops the second ballot when reporter deactivated",
+        "ok 42 - validation stops the first ballot when assignee replaced",
+        "ok 43 - validation stops the second ballot when assignee replaced",
+        "ok 44 - validation stops the first ballot when shared blocker unreadable",
+        "ok 45 - validation stops the second ballot when shared blocker unreadable",
+        "ok 46 - validation stops the first ballot when only the shared blocker history changed",
+        "ok 47 - validation stops the second ballot when only the shared blocker history changed",
+        "ok 48 - validation stops the first ballot when link mapping changed",
+        "ok 49 - validation stops the second ballot when link mapping changed",
+        "ok 5 - a delayed eraser rechecks the UUID after acquisition and preserves the replacement",
+        "ok 50 - an unexpired v1 ballot cannot authorize or contribute to a validated review",
+        "ok 51 - an unexpired v2 ballot cannot authorize or contribute to a validated review",
+        "ok 52 - history is bound to each issue and ignores page ordering",
+        "ok 53 - new history alone invalidates a round and history details never reach the page or storage",
+        "ok 54 - a blocker reopened at the second ballot insert leaves only a receipt on the observed revision",
+        "ok 55 - double collect with advancing timestamps over all bounded A1 B1 A2 B2 histories",
+        "ok 56 - double collect with advancing changelogs only over all bounded A1 B1 A2 B2 histories",
+        "ok 57 - double collect with unchanged evidence over all bounded A1 B1 A2 B2 histories",
+        "ok 58 - reopening a blocker during catalog validation is now caught by the issue rereads",
+        "ok 59 - a fresh edit after the last issue observation can still make the returned plan stale",
+        "ok 6 - an elapsed erasure lease cannot release another worker\u2019s lock",
+        "ok 60 - a release that was always blocked cannot open review from mixed Jira reads",
+        "ok 61 - validation compares individual issue fields, reviewer eligibility and edge bindings",
+        "ok 62 - reordered or duplicate links with the same target IDs are equivalent",
+        "ok 63 - missing, malformed and oversized changelogs fail closed even if both reads would match",
+        "ok 64 - changelog evidence compares both the total and the set of IDs in the bounded page",
+        "ok 65 - validation resolves the selected mapping again for standard, page and action scans",
+        "ok 66 - an exhausted discovery budget schedules no validation reads even before timers run",
+        "ok 67 - a stalled validation issue times out within the original scan budget",
+        "ok 68 - a stalled validation catalog times out within the original scan budget",
+        "ok 7 - erasure before a checkpoint leaves no marker on the retired UUID",
+        "ok 8 - erasure during a checkpoint leaves no marker on the retired UUID",
+        "ok 9 - every checkout simulation predicts a fresh Jira scan without authorizing a vote"
+      ]
+    },
+    "status": "PASS",
+    "verifier_hash": "7beb78fa534f0120d373f4eb1304d0deda884eefb92020319f6a09270422d3c9",
+    "verifier_id": "regression"
+  },
+  "ReviewErase": {
+    "claim_id": "ReviewErase",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": [
+      "'ReviewErase.held_preserves_target' does not depend on any axioms",
+      "'ReviewErase.replacement_safe' does not depend on any axioms",
+      "'ReviewErase.unguarded_loss' does not depend on any axioms"
+    ],
+    "status": "PASS",
+    "verifier_hash": "dae3049297449198135c41832a0e7400235a8f57ffec68a2ef6a4e99571902b8",
+    "verifier_id": "lean"
+  },
+  "ReviewRace": {
+    "claim_id": "ReviewRace",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": [
+      "'ReviewRace.late_exclusion' does not depend on any axioms",
+      "'ReviewRace.seal_covers_window' does not depend on any axioms",
+      "'ReviewRace.prior_persists' does not depend on any axioms",
+      "'ReviewRace.prior_blocks_seal' does not depend on any axioms",
+      "'ReviewRace.verified_seal' does not depend on any axioms",
+      "'ReviewRace.beyond_cutoff' does not depend on any axioms",
+      "'ReviewRace.guard_step' does not depend on any axioms",
+      "'ReviewRace.guarded_exclusion' does not depend on any axioms",
+      "'ReviewRace.first_order' does not depend on any axioms",
+      "'ReviewRace.no_torn_pair' does not depend on any axioms"
+    ],
+    "status": "PASS",
+    "verifier_hash": "dae3049297449198135c41832a0e7400235a8f57ffec68a2ef6a4e99571902b8",
+    "verifier_id": "lean"
+  },
+  "ReviewTime": {
+    "claim_id": "ReviewTime",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": [
+      "'ReviewTime.bucket_exists' does not depend on any axioms",
+      "'ReviewTime.bucket_mono' does not depend on any axioms",
+      "'ReviewTime.bucket_coverage' does not depend on any axioms",
+      "'ReviewTime.read_live' does not depend on any axioms",
+      "'ReviewTime.read_expired' does not depend on any axioms",
+      "'ReviewTime.prior_wins' does not depend on any axioms",
+      "'ReviewTime.fall_back' does not depend on any axioms",
+      "'ReviewTime.select_live' does not depend on any axioms",
+      "'ReviewTime.ttl_exists_iff' does not depend on any axioms",
+      "'ReviewTime.ttl_bounds' does not depend on any axioms"
+    ],
+    "status": "PASS",
+    "verifier_hash": "dae3049297449198135c41832a0e7400235a8f57ffec68a2ef6a4e99571902b8",
+    "verifier_id": "lean"
+  },
+  "Schedules": {
+    "claim_id": "Schedules",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": {
+      "after": {
+        "cleanup": {
+          "contended": true,
+          "during": "conflict",
+          "finalCount": 1,
+          "finalOwn": "HOLD",
+          "fresh": "saved",
+          "orphan": false
+        },
+        "rollover": {
+          "expiredCount": 0,
+          "final": "BOTH_APPROVE",
+          "initial": "BOTH_APPROVE",
+          "keptSlot": true,
+          "late": "incomplete",
+          "replacement": "conflict",
+          "replay": "alreadyRecorded",
+          "sameRound": true,
+          "stayedCurrent": true,
+          "votes": [
+            "saved",
+            "saved"
+          ]
+        },
+        "tornRead": {
+          "final": {
+            "count": 2,
+            "join": "SPLIT",
+            "own": "HOLD"
+          },
+          "observed": {
+            "count": 2,
+            "join": "SPLIT",
+            "own": "HOLD"
+          },
+          "votes": [
+            "saved",
+            "saved"
+          ]
+        }
+      },
+      "before": {
+        "cleanup": {
+          "contended": false,
+          "during": "saved",
+          "finalCount": 1,
+          "finalOwn": "HOLD",
+          "fresh": "saved",
+          "orphan": true
+        },
+        "rollover": {
+          "expiredCount": 0,
+          "final": "SPLIT",
+          "initial": "BOTH_APPROVE",
+          "keptSlot": false,
+          "late": "saved",
+          "replacement": "saved",
+          "replay": "stale",
+          "sameRound": true,
+          "stayedCurrent": false,
+          "votes": [
+            "saved",
+            "saved"
+          ]
+        },
+        "tornRead": {
+          "final": {
+            "count": 2,
+            "join": "SPLIT",
+            "own": "HOLD"
+          },
+          "observed": {
+            "count": 1,
+            "join": null,
+            "own": "HOLD"
+          },
+          "votes": [
+            "saved",
+            "saved"
+          ]
+        }
+      }
+    },
+    "status": "PASS",
+    "verifier_hash": "3d9612dd65d2ed4565ce9e05d690dfb14ec8a05fec769a6f1e842673521f3ebc",
+    "verifier_id": "replay"
+  },
+  "Voting": {
+    "claim_id": "Voting",
+    "closure_id": "langasg-voting-20261222-r3",
+    "execution_environment": {
+      "@forge/api": "8.6.1",
+      "@forge/kvs": "2.1.5",
+      "@types/node": "24.19.5",
+      "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+      "node": "v24.24.0",
+      "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+      "patch": "GNU patch 2.7.6",
+      "python": "3.10.11",
+      "tsx": "4.23.16",
+      "typescript": "5.9.3",
+      "z3-solver": "5.5.0"
+    },
+    "exit_code": 0,
+    "input_root_hash": "4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68",
+    "raw_result": [
+      "'Voting.slot_put' does not depend on any axioms",
+      "'Voting.occupied' does not depend on any axioms",
+      "'Voting.independent' does not depend on any axioms",
+      "'Voting.rejected' does not depend on any axioms",
+      "'Voting.authorization' does not depend on any axioms",
+      "'Voting.isolation' does not depend on any axioms",
+      "'Voting.step_slot' does not depend on any axioms",
+      "'Voting.first_wins' does not depend on any axioms",
+      "'Voting.write_once' does not depend on any axioms",
+      "'Voting.first_source' does not depend on any axioms",
+      "'Voting.complete_iff' does not depend on any axioms",
+      "'Voting.approval_iff' does not depend on any axioms",
+      "'Voting.dual_control' does not depend on any axioms",
+      "'Voting.pending_private' does not depend on any axioms",
+      "'Voting.tool_blind' does not depend on any axioms",
+      "'Voting.swap_private' does not depend on any axioms",
+      "'Voting.witnesses' does not depend on any axioms"
+    ],
+    "status": "PASS",
+    "verifier_hash": "dae3049297449198135c41832a0e7400235a8f57ffec68a2ef6a4e99571902b8",
+    "verifier_id": "lean"
+  }
+}

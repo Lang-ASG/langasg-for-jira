@@ -1,5 +1,5 @@
 {
-  "schema": "langasg.jira.release.v2",
+  "schema": "langasg.jira.release.v3",
   "description": "Synthetic normalized inputs and expected decisions for an open release with two distinct eligible reviewers. No Jira credentials or API responses.",
   "release": "PAY-42",
   "blockers": {

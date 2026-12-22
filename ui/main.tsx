@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CircleHelp, LoaderCircle, Plus } from 'lucide-react';
+import { CircleHelp, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
 import type { Analysis, CastResult, Choice, IssueOption, IssueSearch, LinkOptions, Mapping, Result } from '../src/contracts';
 import { sample } from '../src/sample';
 import { ConfirmLinks, Help, Start } from './start';
@@ -12,9 +12,9 @@ const statusText: Record<CastResult['status'], string> = {
   saved: 'Decision saved.',
   alreadyRecorded: 'That decision was already recorded.',
   conflict: 'Your first decision is final. A different choice was rejected.',
-  stale: 'The release or round changed. Check the refreshed view before voting.',
+  stale: 'The release or round changed. Refresh before voting.',
   forbidden: 'You are not eligible to vote on this release.',
-  incomplete: 'The vote could not be verified. Check your receipt before retrying.',
+  incomplete: 'The vote could not be verified. Refresh to check your receipt before retrying.',
   disabled: 'Live voting is unavailable.',
 };
 const networkError = 'Could not reach Forge. Open LangASG in Jira, check permissions and retry.';
@@ -45,10 +45,10 @@ function changes(before: Analysis, after: Analysis) {
   // A removed issue may no longer be visible to this caller.
   if (old.size) entries.push(old.size + ' issue(s) left the visible scan.');
   if (before.revision !== after.revision) {
-    if (!entries.length) entries.push('Reviewer or policy information changed.');
+    if (!entries.length) entries.push('The review evidence changed.');
     entries.push('New revision. Decisions from the previous revision do not count.');
   }
-  return entries.join(' ') || 'No release inputs changed.';
+  return entries.join(' ') || 'No changes detected between scans.';
 }
 
 function App() {
@@ -59,8 +59,9 @@ function App() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [result, setResult] = useState<Analysis>();
+  const [manualScan, setManualScan] = useState(false);
   const [notice, setNotice] = useState('');
-  const [afterVote, setAfterVote] = useState(false);
+  const [voteError, setVoteError] = useState('');
   const [panelMode, setPanelMode] = useState(false);
   const [suggestions, setSuggestions] = useState<IssueOption[]>([]);
   const [lastScan, setLastScan] = useState<{ rootKey: string; mapping: Mapping }>();
@@ -91,7 +92,7 @@ function App() {
 
   useEffect(() => {
     const query = issue.trim();
-    if (result || busy || panelMode || query.length < 2) {
+    if (result || busy || error || voteError || panelMode || query.length < 2) {
       setSuggestions([]);
       return;
     }
@@ -109,7 +110,7 @@ function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [issue, result, busy, panelMode]);
+  }, [issue, result, busy, error, voteError, panelMode]);
 
   async function getLinks(targetKey?: string, autoSelectStandard = false) {
     const key = (targetKey ?? issue).trim().toUpperCase();
@@ -131,7 +132,7 @@ function App() {
       } else if (autoSelectStandard && response.suggestedId && response.suggestedEnd) {
         const standard = response.types.find(type => type.id === response.suggestedId);
         if (standard) {
-          await scan({ ...standard, end: response.suggestedEnd }, undefined, key);
+          await scan({ ...standard, end: response.suggestedEnd }, undefined, key, 'panel');
           return;
         }
         setLinkTarget(key);
@@ -147,51 +148,59 @@ function App() {
     }
   }
 
-  async function scan(mapping: Mapping, choice?: Choice, explicitKey?: string) {
+  async function scan(mapping: Mapping, choice?: Choice, explicitKey?: string, trigger: 'manual' | 'panel' = 'manual') {
     // Remove old observations while fetching. An incomplete or denied rescan
     // must never fall back to the last successful graph or ballot pair.
     const prior = result;
     const rootKey = explicitKey ?? prior?.rootKey ?? (linkTarget || issue);
     setResult(undefined);
+    setManualScan(false);
     setLinks(undefined);
     setSuggestions([]);
     setError('');
     setNotice('');
+    setVoteError('');
     setLastScan({ rootKey, mapping });
     setBusy(choice ? 'Verifying your decision…' : 'Reading visible Jira issues…');
-    let voteNotice = '';
     try {
       const { invoke } = await import('@forge/bridge');
-      if (choice && prior && !prior.sample) {
-        const { revision, review: { roundId } } = prior;
-        try {
-          const castResult = unwrap(await invoke<CastResult>('cast', {
-            rootKey, mapping, revision, choice, ...(roundId ? { roundId } : {}),
-          }));
-          voteNotice = statusText[castResult.status];
-          if (castResult.analysis?.ok) {
-            setResult(castResult.analysis);
-            setScanSeq(seq => seq + 1);
-            setAfterVote(true);
-            setNotice([voteNotice, changes(prior, castResult.analysis)].filter(Boolean).join(' '));
-            return;
-          }
-        } catch {
-          voteNotice = statusText.incomplete;
+      if (choice) {
+        // The cast already used its scan budget. Only an explicit refresh can
+        // produce a new plan, even when the write acknowledgement was lost.
+        if (!prior || prior.sample || prior.source !== 'scan') {
+          setVoteError(statusText.stale);
+          return;
         }
-        setBusy('Refreshing the release…');
+        const { revision, review: { roundId } } = prior;
+        const { status, analysis } = unwrap(await invoke<CastResult>('cast', {
+          rootKey, mapping, revision, choice, ...(roundId ? { roundId } : {}),
+        }));
+        if (status !== 'saved' && status !== 'alreadyRecorded' && status !== 'conflict') {
+          setVoteError(statusText[status] ?? statusText.incomplete);
+        } else if (!analysis?.ok || analysis.sample || analysis.source !== 'receipt' ||
+                   analysis.revision !== revision || analysis.rootKey !== rootKey) {
+          setVoteError(statusText.incomplete);
+        } else {
+          setResult(analysis);
+          setScanSeq(seq => seq + 1);
+          setNotice(statusText[status]);
+        }
+        return;
       }
       const response = unwrap(await invoke<Result>('analyze', { rootKey, mapping }));
-      if (response.ok) {
-        setResult(response);
-        setScanSeq(seq => seq + 1);
-        setAfterVote(!!choice);
-        if (prior) setNotice([voteNotice, changes(prior, response)].filter(Boolean).join(' '));
+      if (!response.ok) {
+        setError(response.message);
+      } else if (response.sample || response.source !== 'scan' || response.rootKey !== rootKey) {
+        setError('Could not verify a fresh Jira scan. Retry the scan.');
       } else {
-        setError((voteNotice + ' ' + response.message).trim());
+        setResult(response);
+        setManualScan(trigger === 'manual');
+        setScanSeq(seq => seq + 1);
+        if (prior) setNotice(changes(prior, response));
       }
     } catch {
-      setError((voteNotice + ' ' + networkError).trim());
+      if (choice) setVoteError(statusText.incomplete);
+      else setError(networkError);
     } finally {
       setBusy('');
     }
@@ -210,7 +219,7 @@ function App() {
     setSuggestions([]);
     setLastScan(undefined);
     setNotice(result ? changes(result, fresh) : '');
-    setAfterVote(false);
+    setManualScan(false);
     setResult(fresh);
     setScanSeq(seq => seq + 1);
   }
@@ -233,17 +242,23 @@ function App() {
         </div>
         <div className="row">
           <button className="quiet" onClick={() => setHelp(true)}><CircleHelp/>How it works</button>
-          {result && !panelMode && <button onClick={() => {
-            setIssue(''); setResult(undefined); setError(''); setLastScan(undefined); setSuggestions([]);
+          {(result || voteError) && !panelMode && <button onClick={() => {
+            setIssue(''); setResult(undefined); setError(''); setVoteError(''); setLastScan(undefined); setSuggestions([]);
           }}><Plus/>New analysis</button>}
         </div>
       </div>
     </header>
     <main className="wrap">
       {busy ? <div className="row pending" role="status"><LoaderCircle/>{busy}</div> :
-        result ? <>
+        voteError && lastScan ? <section className="panel padded">
+          <div className="row spread">
+            <h1>Review of {lastScan.rootKey}</h1>
+            <button onClick={() => scan(lastScan.mapping, undefined, lastScan.rootKey)}><RefreshCw/>Refresh</button>
+          </div>
+          <p role="alert">{voteError}</p>
+        </section> : result ? <>
           {error && <p role="alert">{error}</p>}
-          <Results key={scanSeq} data={result} notice={notice} afterVote={afterVote}
+          <Results key={scanSeq} data={result} notice={notice} manualScan={manualScan}
             panelMode={panelMode} onOpenFull={openFullPlanner}
             onChangeMapping={result.sample ? undefined : () => getLinks(result.rootKey, false)}
             refresh={() => result.sample ? demo() : scan(result.mapping)} vote={choice => scan(result.mapping, choice)}/>

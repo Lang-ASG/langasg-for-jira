@@ -16,7 +16,8 @@
     "validate": "node scripts/validate.cjs",
     "check:forge": "npm run validate && node scripts/forge-local.cjs",
     "verify:z3": "tsx verification/z3.ts",
-    "verify:lean": "lean +leanprover/lean4:v4.37.1 verification/LangASG.lean",
+    "verify:lean": "lean +leanprover/lean4:v4.37.1 verification/LangASG.lean && npm run verify:boundary",
+    "verify:boundary": "python3 scripts/check-boundary.py",
     "verify:voting": "python3 verification/voting/check.py"
   },
   "dependencies": {

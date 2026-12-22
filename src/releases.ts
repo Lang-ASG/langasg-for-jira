@@ -44,7 +44,7 @@ export function releases(reader: JiraReader, votes: Votes, enabled: boolean) {
       const { snapshot, plan, scannedAt, metrics } = await scan(reader, identity, rootKey, { mapping });
       const review = await votes.review(snapshot, plan, enabled);
       return {
-        ok: true, sample: false, rootKey: snapshot.rootKey, issues: snapshot.issues,
+        ok: true, sample: false, source: 'scan', rootKey: snapshot.rootKey, issues: snapshot.issues,
         mapping: snapshot.mapping, scannedAt, revision: revisionOf(snapshot), plan, review, metrics,
       };
     } catch (error) {
@@ -62,11 +62,16 @@ export function releases(reader: JiraReader, votes: Votes, enabled: boolean) {
       const { snapshot, plan, scannedAt, metrics } = await scan(reader, identity, rootKey, { mapping });
       const outcome = await votes.cast(snapshot, plan, revision, choice, roundId);
       if (outcome.status === 'saved' || outcome.status === 'alreadyRecorded' || outcome.status === 'conflict') {
-        const review = await votes.review(snapshot, plan, enabled);
+        const { recordedRoundId, ...ack } = outcome;
+        const observed = await votes.review(snapshot, plan, enabled);
+        // A privacy purge or rollover may replace the UUID before this read.
+        // Never attach the replacement pair to the original receipt.
+        const review = recordedRoundId && recordedRoundId === observed.roundId
+          ? observed : { state: 'unavailable' as const };
         return {
-          ...outcome,
+          ...ack,
           analysis: {
-            ok: true, sample: false, rootKey: snapshot.rootKey, issues: snapshot.issues,
+            ok: true, sample: false, source: 'receipt', rootKey: snapshot.rootKey, issues: snapshot.issues,
             mapping: snapshot.mapping, scannedAt, revision: revisionOf(snapshot), plan, review, metrics,
           },
         };

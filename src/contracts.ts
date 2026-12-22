@@ -11,6 +11,7 @@ export interface Issue {
 export interface Person { accountId: string; active: boolean; accountType: string }
 export interface Graph { rootKey: string; issues: Issue[] }
 export interface Snapshot extends Graph {
+  historyDigest: string;
   installation: string; viewer: string; mapping: Mapping;
   assignee: Person | null; reporter: Person | null;
 }
@@ -43,6 +44,7 @@ export type CastResult = {
   analysis?: Analysis;
 };
 export interface Analysis extends Graph {
+  source?: 'scan' | 'receipt';
   ok: true; sample: boolean; mapping: Mapping; scannedAt: string; revision: string;
   plan: Plan; review: Review;
   metrics?: { issueReads: number; linkTypeReads: number; scanMs: number; planningMs: number };
@@ -54,4 +56,4 @@ export type LinkOptions = {
 } | Failure;
 export interface IssueOption { key: string; summary: string }
 export type IssueSearch = { ok: true; issues: IssueOption[] } | Failure;
-export const POLICY_VERSION = 'langasg.jira.release.v2';
+export const POLICY_VERSION = 'langasg.jira.release.v3';

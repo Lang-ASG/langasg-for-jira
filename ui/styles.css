@@ -286,6 +286,7 @@ dialog > label, fieldset { display: block; margin-top: 20px; border: 0; padding:
 .meta span { display: inline-flex; align-items: center; gap: 6px }
 .meta svg { width: 15px; height: 15px }
 .notice { padding: 12px 16px; border-radius: 7px; background: var(--surface-notice); color: var(--text-notice); margin-top: 16px }
+.notice + .panel { margin-top: 16px }
 .recommendation { background: var(--surface-tint); border: 1px solid var(--surface-tint-border); padding: 23px 24px; border-radius: 13px; margin: 24px 0 14px }
 .recommendation .row { row-gap: 15px }
 .recommendation h2 { margin-top: 6px; font-size: 21px; line-height: 1.4; font-weight: 590 }

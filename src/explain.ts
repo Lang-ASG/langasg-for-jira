@@ -97,6 +97,7 @@ async function readRelease(reader: JiraReader, caller: Identity, input: Record<s
   const revision = revisionOf(snapshot);
   const clean = cleanText(caller, snapshot);
   const metadata = {
+    evidenceScope: 'observed-revision' as const, readyNow: 'unverified' as const,
     releaseKey: root.key, summary: clean(root.summary), revision, shortRevision: revision.slice(0, 12), scannedAt,
   };
   return { snapshot, plan, root, metadata, clean };
@@ -193,7 +194,7 @@ function reviewVerdict(key: string, review: SafeReview, remaining: number) {
     case 'reviewersNeeded': return key + ' needs two eligible reviewers.';
     case 'waiting': return key + ' is awaiting review' +
       (review.count === undefined ? '' : ' with ' + review.count + ' of 2 decisions recorded') + '.';
-    case 'complete': return 'Review for ' + key + ' is complete' +
+    case 'complete': return 'Review for ' + key + ' is complete only for this observed revision' +
       (review.join ? ' with outcome ' + review.join : '') + '.';
   }
 }
@@ -224,7 +225,8 @@ export function planCriticalPath(reader: JiraReader, identity: Identity | undefi
 
 const verificationNotes = 'Lean 4 (8 axiom-free theorems) checks clearance equivalence, gate extensionality and ' +
   'unkeyed review-slot isolation in the model. Z3 SMT (19 obligations) checks bounded readiness, ' +
-  'allClear vs noOpen truth tables for arity 0..8 and finite planner and ballot cases.';
+  'allClear vs noOpen truth tables for arity 0..8 and finite planner and ballot cases. ' +
+  'A separate Lean model shows why two approvals for an observed revision cannot establish current readiness.';
 
 export function inspectPlanProof(reader: JiraReader, identity: Identity | undefined, payload: unknown) {
   return readAction(identity, async caller => {

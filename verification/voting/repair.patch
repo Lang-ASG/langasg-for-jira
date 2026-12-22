@@ -1,36 +1,18 @@
 --- src/review/service.ts
 +++ src/review/service.ts
-@@ -4,7 +4,7 @@
- import type { CastResult, Choice, Plan, Receipt, Review, Role, Snapshot } from '../contracts';
- import { join } from '../planner';
- import { eligible, manifestOf, revisionOf, type Manifest } from './evidence';
+@@ -7 +7 @@
 -import { ballotKey, ROUND_PREFIX, ttl, WEEK, type Round, type Store } from './storage';
 +import { ballotKey, ROUND_PREFIX, ttl, WEEK, type Round, type RoundRecord, type Store } from './storage';
- 
- type Ballot = Receipt & { deadline: number };
- type ActiveRound = { key: string; round: Round };
-@@ -35,8 +35,8 @@
-   // week-partitioned claims instead of deleting an expired key and racing its
-   // replacement. A rolling seven-day round can occupy either of two buckets.
-   async function readRound(key: string, bucket: number, manifest: Manifest): Promise<Round | undefined> {
+@@ -38,2 +38,2 @@
 -    const entry = await store.get<Round>(key);
 -    if (!entry || entry.expiresAt <= now() || entry.value.deadline <= now()) return;
 +    const entry = await store.get<RoundRecord>(key);
 +    if (!entry || 'sealed' in entry.value || entry.expiresAt <= now() || entry.value.deadline <= now()) return;
-     // Allow bounded KVS-vs-Lambda clock skew around the week bucket boundary,
-     // while rejecting stale or post-expiry writes.
-     if (entry.createdAt < bucket * WEEK - SKEW || entry.createdAt >= (bucket + 1) * WEEK + SKEW) return;
-@@ -58,11 +58,29 @@
-       readRound(previous, bucket - 1, manifest),
-       readRound(key, bucket, manifest),
-     ]);
+@@ -61,2 +61 @@
 -    // If concurrent claims raced across a week rollover, deterministically
 -    // select the earlier bucket as the canonical active round.
 +    // An existing rolling round stays authoritative across a week rollover.
-     if (prior) return { key: previous, round: prior };
-     if (active) return { key, round: active };
-     if (!claim || Math.floor(now() / WEEK) !== bucket) return;
-+
+@@ -66,0 +66,19 @@
 +    // A put started before the boundary may still land after both point
 +    // reads. Win that very same slot before issuing any new round. Once
 +    // local time is past boundary + 2*skew, a late put's KVS createdAt is
@@ -49,35 +31,21 @@
 +        throw new Error('Could not exclude a delayed review claim');
 +      }
 +    }
- 
-     const candidate: Round = { id: randomUUID(), manifest, opened, deadline: opened + WEEK };
-     // Both a conflict and a lost acknowledgement require reading the winner.
-@@ -86,7 +104,7 @@
-       const prefix = key.slice(0, key.lastIndexOf(':') + 1);
-       if (await readRound(prefix + (bucket - 1), bucket - 1, round.manifest)) return false;
-     }
++
+@@ -89 +107 @@
 -    return true;
 +    return now() < round.deadline;
-   }
- 
-   async function receipt(round: Round, role: Role): Promise<Receipt | undefined> {
-@@ -110,7 +128,11 @@
-       const active = await current(snapshot, false);
-       if (!active) return waiting;
-       const { round } = active;
+@@ -113 +131,5 @@
 -      const [assignee, reporter] = await Promise.all([receipt(round, 'assignee'), receipt(round, 'reporter')]);
 +      let [assignee, reporter] = await Promise.all([receipt(round, 'assignee'), receipt(round, 'reporter')]);
 +      // Two independent point reads can straddle both writes. With immutable
 +      // slots, rechecking the missing side yields a pair that coexisted.
 +      if (assignee && !reporter) reporter = await receipt(round, 'reporter');
 +      else if (reporter && !assignee) assignee = await receipt(round, 'assignee');
-       if (!await stillActive(active)) return waiting;
-       const own = role === 'assignee' ? assignee : role === 'reporter' ? reporter : undefined;
-       const visible: Review = {
-@@ -153,8 +175,11 @@
-       } catch { /* a retry may already own this slot */ }
-       const own = await receipt(round, role);
-       if (!await stillActive(active)) {
+@@ -135 +157 @@
+-                      expectedRoundId?: string): Promise<CastResult> {
++                      expectedRoundId?: string): Promise<CastResult & { recordedRoundId?: string }> {
+@@ -156,2 +178,5 @@
 -        // Privacy erasure may have raced the insert. This UUID cannot be reused.
 -        await store.remove([key]);
 +        // A stale retry can have lost the conditional insert. Never delete a
@@ -85,9 +53,11 @@
 +        // after the original UUID has actually been erased or replaced.
 +        const owner = await store.get<RoundRecord>(active.key);
 +        if (!owner || !('id' in owner.value) || owner.value.id !== round.id) await store.remove([key]);
-         return { status: 'stale' };
-       }
-       if (!own) return { status: 'incomplete' };
+@@ -161,2 +186,2 @@
+-      if (own.choice !== choice) return { status: 'conflict' };
+-      return { status: saved ? 'saved' : 'alreadyRecorded', receipt: own };
++      if (own.choice !== choice) return { status: 'conflict', recordedRoundId: round.id };
++      return { status: saved ? 'saved' : 'alreadyRecorded', recordedRoundId: round.id, receipt: own };
 --- src/review/storage.ts
 +++ src/review/storage.ts
 @@ -12,6 +12,10 @@

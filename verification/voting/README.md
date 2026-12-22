@@ -1,8 +1,8 @@
 # Blind voting verification
 
-**VERIFIED** for the eight frozen claims in `langasg-voting-20261222-r2` under the [declared assumptions](claims.json). The [machine report](verified-r2/closure-report.json) covers the source with two-pass Jira scans and review policy v2. The [original r1 run](https://github.com/Lang-ASG/langasg-for-jira/tree/v2.0.0/verification/voting/verified-r1) remains available. The revised candidate changes the scanner, policy, fixture schema and candidate identifier. It preserves the voting model and all eight claim definitions.
+**VERIFIED** for the nine frozen claims in `langasg-voting-20261222-r3` under the [declared assumptions](claims.json). The [machine report](verified-r3/closure-report.json) covers review policy v3 and the [approval boundary](../../docs/approval-boundary.md). The [r1](https://github.com/Lang-ASG/langasg-for-jira/tree/v2.0.0/verification/voting/verified-r1) and [r2](https://github.com/Lang-ASG/langasg-for-jira/tree/v2.1.0/verification/voting/verified-r2) records remain available for their original revisions.
 
-The input root is `077e3fb453b3293f1aa6c27b85ab6de15c0bc41b1059ea6b2b4ba2962530464d`. The initial run and two fresh builds produced identical deterministic results. [Provenance](verified-r2/provenance.json) links all eight claim groups to their [evidence](verified-r2/evidence.json), [verifiers](verified-r2/registry.json) and [frozen inputs](manifest.json).
+The input root is `4c9249c02451da6d64b09657b5ca62ff5cdcaa95e1e7d1a9c4dd4f7c32e37a68`. The initial run and two fresh builds produced identical deterministic results. [Provenance](verified-r3/provenance.json) links all nine claim groups to their [evidence](verified-r3/evidence.json), [verifiers](verified-r3/registry.json) and [frozen inputs](manifest.json).
 
 ## What failed in the original service
 
@@ -18,7 +18,7 @@ During the first ten minutes of a new week, a new round must first reserve the p
 
 ## What Lean proves
 
-Lean 4.37.1 reports **no axiom dependencies** for the 40 named theorems. The implications have explicit hypotheses.
+Lean 4.37.1 reports **no axiom dependencies** for the 50 named theorems. The implications have explicit hypotheses.
 
 | Model | Theorems | Scope |
 | --- | ---: | --- |
@@ -26,10 +26,11 @@ Lean 4.37.1 reports **no axiom dependencies** for the 40 named theorems. The imp
 | [Time](../ReviewTime.lean) | 10 | Current and prior buckets cover an unexpired seven-day round. Logical expiry excludes a retained key. The nominal TTL rounds up by less than a second. |
 | [Concurrent reads and writes](../ReviewRace.lean) | 10 | The marker and cutoff exclude late prior claims under the clock and storage assumptions. For two slots that only fill, the corrected read returns a pair that existed during the observation, in either read order. |
 | [Erasure](../ReviewErase.lean) | 3 | While the cleanup lease is held and the target key survives, a delayed eraser cannot delete a different replacement. The model also exhibits the original unguarded loss. |
+| [Approval](../ApprovalBoundary.lean) | 10 | Approval requires two distinct owners and clearance of the observed graph. Current readiness requires additional evidence. A common instant for the reads follows under explicit version assumptions. |
 
 ## How the implementation was checked
 
-[The observation encoder](observations.ts) exercises the TypeScript release service, planner, review service and tool handlers with the repository's simulated Jira and storage adapters. Lean checks [809 closed equations](verified-r2/Equations.lean) by reduction against the actual returned fields and stored choices.
+[The observation encoder](observations.ts) exercises the TypeScript release service, planner, review service and tool handlers with the repository's simulated Jira and storage adapters. Lean checks [809 closed equations](verified-r3/Equations.lean) by reduction against the actual returned fields and stored choices.
 
 | Comparison | Count | Inputs |
 | --- | ---: | --- |
@@ -38,9 +39,11 @@ Lean 4.37.1 reports **no axiom dependencies** for the 40 named theorems. The imp
 | Page views | 27 | Nine boards × three callers, including receipt visibility and the ordered pair |
 | Tool views | 54 | The same 27 views through both explanation and review status |
 
-The two fresh builds each ran 37 focused tests including a Z3 comparison of 1,521 ordered observation pairs. The solver found no mismatch between the permitted aggregates and stable tool responses (`unsat`). The deliberate private-receipt control was detectable (`sat`).
+The [approval replay](../boundary.ts) adds [nine closed equations](verified-r3/Replay.lean) from three service executions, bringing the total to 818. Lean checks the intermediate states, observed transcript and pair of truth values for approval and readiness in each case.
 
-This correspondence is finite. The model takes authenticated identities, eligibility, valid choices, current evidence and selected round as inputs. It assumes unique UUIDs, atomic conditional inserts and transactional deletes, consistent point reads, no early key eviction, and clocks within five minutes. Cleanup assumes lease acquisition through delete commit takes less than one hour and the target key survives that interval. The installed runtime, libraries, proof checker, comparison code and fixtures are trusted as described in [claims.json](claims.json).
+The two fresh builds each ran 68 focused tests including a Z3 comparison of 1,521 ordered observation pairs. The solver found no mismatch between the permitted aggregates and stable tool responses (`unsat`). The deliberate private-receipt control was detectable (`sat`).
+
+This correspondence is finite. The model takes authenticated identities, eligibility, valid choices, observed evidence and selected round as inputs. It assumes unique UUIDs, atomic conditional inserts and transactional deletes, consistent point reads, no early key eviction, and clocks within five minutes. Cleanup assumes lease acquisition through delete commit takes less than one hour and the target key survives that interval. The installed runtime, libraries, proof checker, comparison code and fixtures are trusted as described in [claims.json](claims.json).
 
 The result excludes unrestricted equivalence with TypeScript, untested interleavings, physical retention, side channels, operational availability, real account permissions, privacy reporting cadence and hosted Forge semantics. The [installed-site checks](../../docs/acceptance.md#installed-site-acceptance-checklist) remain open.
 
@@ -54,6 +57,6 @@ npm run verify:voting
 
 The command verifies the input hashes, runs offline, and prints the path to a new evidence directory. It leaves the recorded run unchanged. Edited inputs require a new verification candidate. The two clean builds start from fresh copies of the inputs and share the installed npm tools and dependencies.
 
-### Separate scanner checks
+### Scanner checks
 
-The voting model takes a validated snapshot as input. The [scanner replay](../../docs/scan-consistency.md) checks a finite set of issue-read schedules separately, including an undetected change with unchanged timestamps. The [ballot regressions](../../tests/scan-ballot.test.ts) cover the policy change and confirm that observed drift prevents writes. Neither suite establishes atomic reads across Jira or a transaction between Jira and Forge KVS.
+The voting model takes a validated snapshot as input. The [scanner replay](../../docs/scan-consistency.md) checks a finite set of issue-read schedules in the frozen regression, including an undetected change with unchanged timestamps and changelog evidence. The [ballot regressions](../../tests/scan-ballot.test.ts) cover the policy change and confirm that observed drift prevents writes. Neither suite establishes atomic reads across Jira or a transaction between Jira and Forge KVS.

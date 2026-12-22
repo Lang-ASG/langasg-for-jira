@@ -1,4 +1,5 @@
 import { NeedsAuthenticationError } from '@forge/api';
+import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { Failure, Issue, LinkType, Mapping, Person, Snapshot } from './contracts';
 import { plan, PlanError } from './planner';
@@ -137,6 +138,23 @@ function reviewer(value: unknown): Person | null {
   return { accountId, accountType, active };
 }
 
+// A bounded change witness, never a version clock. Do not retain history
+// bodies, authors, or field values, and never request a second history page.
+function changeEvidence(value: unknown) {
+  const { startAt, maxResults, total, histories } = record(value);
+  if (startAt !== 0 || typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0 ||
+      typeof maxResults !== 'number' || !Number.isSafeInteger(maxResults) || maxResults < 0 ||
+      !Array.isArray(histories) || histories.length > 100 || (total > 0 && histories.length === 0) ||
+      histories.length !== Math.min(total, maxResults)) throw new ScanError(INVALID);
+  const ids = histories.map(item => {
+    const id = field(record(item).id);
+    if (id.length > 128 || id !== id.trim()) throw new ScanError(INVALID);
+    return id;
+  });
+  if (new Set(ids).size !== ids.length) throw new ScanError(INVALID);
+  return { total, ids: ids.sort() };
+}
+
 function normalize(value: unknown, expected: string, mapping: Mapping) {
   const raw = record(value);
   const key = issueKey(raw.key);
@@ -166,7 +184,8 @@ function normalize(value: unknown, expected: string, mapping: Mapping) {
     status: field(status.name), statusId: field(status.id), category: field(record(status.statusCategory).key),
     blockers: [...links.keys()].sort(),
   };
-  return { issue, links, assignee: reviewer(fields.assignee), reporter: reviewer(fields.reporter) };
+  const history = changeEvidence(raw.changelog);
+  return { issue, links, history, assignee: reviewer(fields.assignee), reporter: reviewer(fields.reporter) };
 }
 
 export type ScanMode = { standard: true } | { mapping: unknown } |
@@ -246,19 +265,23 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
     }
     if (new Set(expectedIds.values()).size !== observed.length) throw new ScanError(INVALID);
 
-    // Finish discovery before validating any issue. Sorted blocker keys and
-    // structural Map equality retain target IDs without depending on link order.
+    // Resolve the catalog again at the discovery barrier. An edit while that
+    // read is pending is now upstream of every issue validation.
+    if (!isDeepStrictEqual(mapping, await readMapping())) throw new ScanError(MAPPING);
+    // Map equality retains target IDs without depending on link order.
     for (let i = 0; i < observed.length; i += CONCURRENCY) {
       await Promise.all(observed.slice(i, i + CONCURRENCY).map(async first => {
         const fresh = await readIssue(first.issue.key);
         if (!isDeepStrictEqual(first, fresh)) throw new ScanError(INVALID);
       }));
     }
-    if (!isDeepStrictEqual(mapping, await readMapping())) throw new ScanError(MAPPING);
     checkDeadline();
+    const histories = observed.map(({ issue, history }) => [issue.id, history] as const)
+      .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    const historyDigest = createHash('sha256').update(JSON.stringify(histories)).digest('hex');
     const { assignee, reporter } = observed[0];
     const issues = observed.map(node => node.issue);
-    const snapshot: Snapshot = { rootKey, issues, mapping, assignee, reporter, ...identity };
+    const snapshot: Snapshot = { rootKey, issues, mapping, assignee, reporter, historyDigest, ...identity };
     const scannedAt = new Date().toISOString();
     const resolved = performance.now();
     const result = plan(snapshot, { ...identity, scenario: 'live' });

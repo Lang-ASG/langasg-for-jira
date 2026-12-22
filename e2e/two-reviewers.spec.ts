@@ -65,6 +65,7 @@ type Session = Awaited<ReturnType<typeof openReviewer>>;
 const test = base.extend<{ pair: { site: Site; delivery: Session; outcome: Session } }>({
   pair: async ({ browser, page, baseURL }, use) => {
     const site = setup(checkoutGraph('111'));
+    site.store.time = Date.now();
     const second = await browser.newContext({ baseURL });
     try {
       const [delivery, outcome] = await Promise.all([
@@ -116,7 +117,7 @@ for (const boundary of ['a hidden branch', 'a different installation'] as const)
         }
         for (const session of [a, b]) {
           await expect(button(session.page, 'Copy decision summary')).toHaveCount(0);
-          await expect(session.page.getByText(/Release recommended/)).toHaveCount(0);
+          await expect(session.page.getByText(/Both reviewers approved revision/)).toHaveCount(0);
         }
       } finally {
         await context.close();
@@ -176,7 +177,7 @@ test('two simulated reviewers keep the first receipt private, join a split and l
     }
   });
 
-test('a change during confirmation stops the vote and refreshes the release',
+test('a change during confirmation stops the vote and requires an explicit refresh',
   async ({ pair: { site, delivery, outcome } }) => {
     const { page } = delivery;
     await button(page, 'Inspect plan').click();
@@ -192,11 +193,63 @@ test('a change during confirmation stops the vote and refreshes the release',
       return read(key, signal);
     };
     await confirm.click();
-    await expect(page.getByRole('status')).toContainText('The vote could not be verified.');
+    await expect(page.getByRole('alert')).toContainText('The vote could not be verified.');
     expect(delivery.casts[0].result).toEqual({ status: 'incomplete' });
     expect(site.store.writes).toBe(0);
     await expect(button(page, 'Approve')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Recommendation' })).toHaveCount(0);
+    expect((await delivery.refresh()).review.state).toBe('blocked');
     expect((await outcome.refresh()).review.state).toBe('blocked');
+  });
+
+test('a blocker reopening at the second vote write leaves only a historical receipt until refresh',
+  async ({ pair: { site, delivery, outcome } }) => {
+    await (await delivery.choose('Approve')).click();
+    await expect(delivery.page.getByText('Your decision was Approve.')).toBeVisible();
+    const pending = await outcome.refresh();
+    const { page } = outcome;
+    const confirm = await outcome.choose('Approve');
+    const target = ballotKey(pending.review.roundId!, 'reporter');
+    const insert = site.store.put.bind(site.store);
+    const reads = site.reads.length;
+    const writes = site.store.writes;
+    let readsAtWrite = 0;
+    site.store.put = async (key, value, ttl, policy) => {
+      if (key === target) {
+        // Jira changes after the last validated read, before KVS acknowledges.
+        readsAtWrite = site.reads.length - reads;
+        const fields = site.data.get('PAY-40')!.fields;
+        fields.status = { id: '1', name: 'Open', statusCategory: { key: 'new' } };
+        fields.updated = new Date(Date.parse(fields.updated) + 1000).toISOString();
+      }
+      return insert(key, value, ttl, policy);
+    };
+    await confirm.click();
+    await expect(page.getByRole('status')).toContainText('Decision saved.');
+    expect(readsAtWrite).toBe(8);
+    expect(site.reads.length - reads).toBe(readsAtWrite);
+    expect(site.store.writes).toBe(writes + 1);
+    expect((await site.store.get(target))?.value).toMatchObject({ choice: 'APPROVE' });
+    expect(outcome.casts[0].result).toMatchObject({
+      status: 'saved', receipt: { choice: 'APPROVE' },
+      analysis: { source: 'receipt', revision: pending.revision, review: { state: 'complete', join: 'BOTH_APPROVE' } },
+    });
+    await expect(page.getByRole('heading', { name: 'Decision receipt' })).toBeVisible();
+    await expect(page.getByText('Both approve', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Jira may have changed since the scan/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Recommendation' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Plan views' })).toHaveCount(0);
+    await expect(page.getByText(/Release recommended|Proceed with your usual release checks/)).toHaveCount(0);
+
+    const refreshed = await outcome.refresh();
+    expect(refreshed.source).toBe('scan');
+    expect(refreshed.revision).not.toBe(pending.revision);
+    expect(refreshed.review).toEqual({ state: 'blocked' });
+    expect(site.reads.length - reads).toBe(16);
+    await expect(page.getByRole('status')).toContainText('Decisions from the previous revision do not count.');
+    await expect(page.getByRole('region', { name: 'Recommendation' })).toContainText('Finish PAY-40');
+    await expect(button(page, 'Copy decision summary')).toHaveCount(0);
+    await expect(page.getByText('Both approve', { exact: true })).toHaveCount(0);
   });
 
 test('a stale dialog cannot vote and overlapping approvals on fresh evidence converge on one round',
@@ -205,12 +258,13 @@ test('a stale dialog cannot vote and overlapping approvals on fresh evidence con
     const changed = site.data.get('PAY-39')!.fields;
     changed.updated = new Date(Date.parse(changed.updated) + 1000).toISOString();
     await stale.click();
-    await expect(delivery.page.getByRole('status')).toContainText('The release or round changed.');
+    await expect(delivery.page.getByRole('alert')).toContainText('The release or round changed.');
     expect(delivery.casts[0].result).toEqual({ status: 'stale' });
     expect(site.store.writes).toBe(0);
 
     const updated = await outcome.refresh();
     expect(updated.revision).not.toBe(delivery.initial.revision);
+    expect((await delivery.refresh()).revision).toBe(updated.revision);
     const reviewers = [delivery, outcome];
     const confirmations = await Promise.all(reviewers.map(session => session.choose('Approve')));
 
@@ -240,12 +294,16 @@ test('a stale dialog cannot vote and overlapping approvals on fresh evidence con
       expect(cast.payload).toMatchObject({ revision: updated.revision, choice: 'APPROVE' });
       expect(cast.payload).not.toHaveProperty('roundId');
       expect(cast.result.status).toBe('saved');
+      await expect(session.page.getByRole('heading', { name: 'Decision receipt' })).toBeVisible();
+      await expect(session.page.getByRole('region', { name: 'Recommendation' })).toHaveCount(0);
     }
     const [a, b] = await Promise.all(reviewers.map(session => session.refresh()));
     expect(a.review.roundId).toBeTruthy();
     expect(a.review.roundId).toBe(b.review.roundId);
     for (const { page } of reviewers) {
       await expect(page.getByRole('heading', { name: 'Both approve', exact: true })).toBeVisible();
-      await expect(page.getByText('Release recommended. No Jira changes were made.')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Recommendation' })).toContainText(
+        `Both reviewers approved revision ${updated.revision.slice(0, 10)}. Proceed with your usual release checks.`);
+      await expect(page.getByText(/These decisions cannot certify current release readiness/)).toBeVisible();
     }
   });

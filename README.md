@@ -50,7 +50,7 @@ npm run test:ui
 - `check` runs TypeScript, unit and integration tests, Z3, the production UI build and manifest validation. The [local validator](scripts/validate.cjs) adds Rovo discovery fields to a private copy of the pinned Forge schema, leaving the manifest and installed package intact. The [planner tests](tests/planner.test.ts) use the [acceptance fixture](tests/fixtures/LangASG-acceptance.json).
 - `check:forge` downloads the Forge runtime wrapper, runs client-side lint and bundles all eight handler exports. Authenticated lint and hosted validation still require registration.
 - [Lean](verification/LangASG.lean) checks eight theorems about the planner model. [Z3](verification/z3.ts) checks bounded properties and counterexamples. [Playwright](e2e/planner.spec.ts) exercises the built UI with a simulated Forge host. [Two-session tests](e2e/two-reviewers.spec.ts) use separate Chromium contexts with the real review and cleanup logic, synthetic identities, simulated Jira data and an in-memory store.
-- [Voting verification](verification/voting/README.md) checks 40 additional Lean theorems and compares the voting service with the model on a frozen set of inputs. The standalone command requires Lean 4.37.1 via Elan, Python 3 and GNU patch in addition to the npm dependencies.
+- [Voting verification](verification/voting/README.md) checks 50 additional Lean theorems, including ten on [approval and current readiness](docs/approval-boundary.md), and compares the voting service with the model on a frozen set of inputs. The standalone command requires Lean 4.37.1 via Elan, Python 3 and GNU patch in addition to the npm dependencies.
 
 These checks need no Jira credentials. They cannot establish live permissions, storage behavior, throughput or Rovo and MCP availability. See [acceptance and verification](docs/acceptance.md) for proof assumptions, test coverage and the installed-site checklist.
 
@@ -80,9 +80,11 @@ An issue clears when it and every prerequisite beneath it are Done. Unfinished i
 
 The [scanner](src/scan.ts) allows **12 issues including the release**, eight immediate blockers per issue, four concurrent Jira reads and 15 seconds per scan. The [planner](src/planner/engine.ts) allows 64 logical checks per reviewer before reuse. Cycles, incomplete reads, ambiguous mappings and exceeded limits block voting. Jira may silently omit inaccessible links. A release with no visible blockers requires a mapping and access check before it can accept votes.
 
-Before planning or accepting a ballot, LangASG reads the whole visible graph, then reads every issue again and rechecks the selected link type and direction. It compares issue identities, summaries, statuses, timestamps, blocker targets and reviewer details. A difference, failed read or timeout stops the operation. Both passes share the same deadline. A full 12-issue scan makes 24 issue requests and two link catalog requests. The inspector counts these separately from planner evaluations.
+Before planning or accepting a ballot, LangASG reads the visible graph, rechecks the selected link mapping, then rereads every issue. It compares issue identities, summaries, statuses, timestamps, blocker targets, reviewer details and bounded changelog evidence. A difference, missing evidence, failed read or timeout stops the operation. A full scan uses at most 24 issue requests and two link catalog requests. Both passes and planning share the 15 seconds. **Inspect plan** separates Jira reads from planner work.
 
-Matching observations do not guarantee an atomic Jira snapshot. A change that reverses without leaving a different timestamp can escape detection. A change after validation can make a result stale. [See the bounded replay and counterexamples](docs/scan-consistency.md).
+Each [Jira issue request](src/jira.ts) includes `expand=changelog`. LangASG accepts at most 1 MiB per issue response before parsing, compares up to 100 history IDs and the total, and never paginates. A single hash binds that evidence to the issue IDs in the review revision. The app discards history bodies and stores neither the raw change IDs nor their authors.
+
+A change can reverse without leaving different evidence, or arrive just after a read. The [bounded replay](docs/scan-consistency.md) retains both failures. The [Lean proof](docs/approval-boundary.md) shows why approval of the observed revision alone cannot establish current readiness.
 
 ## Rovo and Atlassian MCP
 
@@ -121,11 +123,11 @@ For multi-turn sessions, run `node tests/astra-workflows.mjs` with a signed-in C
 
 This repository includes the [verified voting repair](verification/voting/README.md), the Lean inputs, evidence and all three red-team replays. The [field test](docs/field-test.md) describes the remaining human and hosted checks.
 
-**Live voting defaults to off.** An open release needs at least one visible blocker, all prerequisites clear and two distinct active Atlassian users in **Assignee** and **Reporter**. The [review service](src/review/service.ts) checks the caller’s role and the [revision evidence](src/review/evidence.ts). Each role’s first confirmed choice is final for that round. Until both vote, the Jira UI shows the count and at most the caller’s own receipt. Only two approvals recommend release. Resolve a hold in Jira, update the release and refresh for a new revision.
+**Live voting defaults to off.** An open release needs at least one visible blocker, all prerequisites clear and two distinct active Atlassian users in **Assignee** and **Reporter**. The [review service](src/review/service.ts) checks the caller’s role and the [revision evidence](src/review/evidence.ts). Each role’s first confirmed choice is final for that round. Until both vote, the Jira UI shows the count and at most the caller’s own receipt. Two approvals apply only to that observed revision. Resolve a hold in Jira, update the release and refresh for a new revision.
 
-**Review policy v2 invalidates every earlier review round.** Refresh and collect fresh decisions if voting is enabled. Old ballots remain subject to the existing expiry and privacy cleanup rules.
+**Review policy v3 invalidates every earlier review round.** Refresh and collect fresh decisions if voting is enabled. Old ballots remain subject to the existing expiry and privacy cleanup rules.
 
-Confirming a vote rescans Jira. The returned receipt and updated review can use that same scan. A concurrent edit can leave a vote attached to an older revision. Refresh to check the latest facts.
+Confirming a vote uses one validated scan. The response is a receipt. Use **Refresh** or **Analyze** to check the graph again before acting. A fresh result can report two approvals for a matching revision and suggest your usual release checks. Jira can change after any read. The app never authorizes a deployment.
 
 The manifest requests three scopes and declares no external permissions or Jira write scopes.
 

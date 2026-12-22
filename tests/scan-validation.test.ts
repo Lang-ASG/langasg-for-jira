@@ -89,6 +89,64 @@ test('reordered or duplicate links with the same target IDs are equivalent', asy
   assert.equal(result.metrics.issueReads, 8);
 });
 
+test('missing, malformed and oversized changelogs fail closed even if both reads would match', async () => {
+  const one = { startAt: 0, maxResults: 100, total: 1, histories: [{ id: '1' }] };
+  const malformed: Record<string, unknown> = {
+    missing: undefined,
+    null: null,
+    'missing metadata': { histories: [] },
+    'wrong type': { ...one, total: '1' },
+    'negative total': { ...one, total: -1 },
+    'fractional total': { ...one, total: 1.5 },
+    'unsafe count': { ...one, total: Number.MAX_SAFE_INTEGER + 1 },
+    'invalid offset': { ...one, startAt: -1 },
+    'invalid page size': { ...one, maxResults: 0 },
+    'extra entries': { ...one, total: 0 },
+    'empty history with a nonzero total': { ...one, histories: [] },
+    'missing page': { ...one, histories: undefined },
+    'non-array page': { ...one, histories: {} },
+    'null entry': { ...one, histories: [null] },
+    'missing ID': { ...one, histories: [{}] },
+    'numeric ID': { ...one, histories: [{ id: 1 }] },
+    'blank ID': { ...one, histories: [{ id: '  ' }] },
+    'oversized ID': { ...one, histories: [{ id: '1'.repeat(129) }] },
+    'duplicate ID': { ...one, total: 2, histories: [{ id: '1' }, { id: '1' }] },
+    'page larger than declared': { ...one, total: 2, maxResults: 1,
+      histories: [{ id: '1' }, { id: '2' }] },
+    'too many entries': { ...one, total: 101, maxResults: 101,
+      histories: Array.from({ length: 101 }, (_, i) => ({ id: String(i + 1) })) },
+  };
+  for (const [name, changelog] of Object.entries(malformed)) {
+    const { data, reader, reads } = setup();
+    Object.assign(data.get(rootKey)!, { changelog });
+    await assert.rejects(scan(reader, assignee, rootKey, { mapping }), ScanError, name);
+    assert.deepEqual(reads, [rootKey], name);
+  }
+});
+
+test('changelog evidence compares both the total and the set of IDs in the bounded page', async () => {
+  const histories = Array.from({ length: 100 }, (_, i) => ({ id: String(i + 10) }));
+  for (const change of ['order', 'total', 'id']) {
+    const { reader, reads, data } = setup(checkoutGraph('111'));
+    const page = data.get('PAY-39')!.changelog;
+    page.histories = structuredClone(histories);
+    page.total = 120;
+    const read = reader.issue;
+    reader.issue = (key, signal) => {
+      if (key === 'PAY-39' && reads.includes(key)) {
+        if (change === 'order') page.histories.reverse();
+        if (change === 'total') page.total += 1;
+        if (change === 'id') page.histories[10].id = '500';
+      }
+      return read(key, signal);
+    };
+    const pending = scan(reader, assignee, rootKey, { mapping });
+    if (change === 'order') assert.equal((await pending).plan.reviewOpen, true);
+    else await assert.rejects(pending, /changing data/, change);
+    assert.equal(reads.length, 8);
+  }
+});
+
 test('validation resolves the selected mapping again for standard, page and action scans', async () => {
   const action: ScanMode = { linkTypeId: blocks.id, blockedByEnd: 'inwardIssue' };
   for (const [mode, change] of [
@@ -149,6 +207,7 @@ for (const stall of ['issue', 'catalog']) {
     t.mock.timers.tick(1);
     await assert.rejects(pending, /15-second Jira scan timed out/);
     assert.ok(stalled.aborted);
-    assert.equal(catalogReads, stall === 'issue' ? 1 : 2);
+    assert.equal(catalogReads, 2);
+    if (stall === 'catalog') assert.equal(reads.length, 4);
   });
 }

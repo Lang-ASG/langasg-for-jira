@@ -171,7 +171,12 @@ function otherGraph(edges: number[][]) {
 
 test('12-issue scan admits four simultaneous reads, never more, even when children span batches', async () => {
   const graph = otherGraph([[2,3,4,5], [6,7], [8,9], [10,11], [12], [], [], [], [], [], [], []]);
-  const { service, reads, peak } = setup(graph);
+  const { service, reads, peak, data } = setup(graph);
+  // A longer issue history must fit in the same two calls per issue.
+  for (const issue of data.values()) {
+    issue.changelog.total = 500;
+    issue.changelog.histories = Array.from({ length: 100 }, (_, i) => ({ id: String(500 - i) }));
+  }
   const result = await service.analyze(assignee, { rootKey: graph.rootKey, mapping });
   assert.ok(result.ok);
   assert.equal(reads.length, 24);
@@ -213,24 +218,28 @@ test('two live-mode calls use fresh Jira views, role binding, private receipts a
   const { service, data, reads } = setup(checkoutGraph('111'));
   const original = await service.analyze(assignee, analyzeInput);
   assert.ok(original.ok);
-  const request = { ...payload, revision: original.revision, role: 'reporter', viewer: reporter.viewer };
+  assert.equal(original.source, 'scan');
+  const request = { ...payload, revision: original.revision, role: 'reporter', viewer: reporter.viewer, source: 'scan' };
   assert.equal((await service.cast(outsider, request)).status, 'forbidden');
   assert.equal((await service.cast(assignee, { ...request, choice: 'YES' })).status, 'forbidden');
   const firstCast = await service.cast(assignee, request);
   assert.equal(firstCast.status, 'saved');
   assert.equal(reads.length, 24);
   assert.ok(firstCast.analysis?.ok);
+  assert.equal(firstCast.analysis.source, 'receipt');
   assert.equal(firstCast.analysis.review.state, 'waiting');
   assert.equal(firstCast.analysis.review.count, 1);
   assert.deepEqual(firstCast.analysis.review.own, firstCast.receipt);
   const retryCast = await service.cast(assignee, { ...request, roundId: firstCast.analysis.review.roundId });
   assert.equal(retryCast.status, 'alreadyRecorded');
+  assert.equal(retryCast.analysis?.source, 'receipt');
   assert.equal(reads.length, 32);
   assert.equal(retryCast.analysis?.review.count, 1);
   const conflictCast = await service.cast(assignee, {
     ...request, choice: 'APPROVE', roundId: firstCast.analysis.review.roundId,
   });
   assert.equal(conflictCast.status, 'conflict');
+  assert.equal(conflictCast.analysis?.source, 'receipt');
   assert.equal(reads.length, 40);
   assert.equal(conflictCast.analysis?.review.own?.choice, 'HOLD');
   const second = await service.analyze(reporter, analyzeInput);
@@ -280,7 +289,7 @@ function scanFields(result: Explanation | ReviewStatus | Failure) {
   assert.equal(shortRevision, revision.slice(0, 12));
   assert.equal(new Date(scannedAt).toISOString(), scannedAt);
   assert.match(verdict, /^[^.?!]+\.$/);
-  return { revision, shortRevision, scannedAt, verdict };
+  return { revision, shortRevision, scannedAt, verdict, evidenceScope: 'observed-revision', readyNow: 'unverified' };
 }
 
 test('Rovo action returns enriched authorized paths, handles blank/null assumeDone, and never leaks pending ballots', async () => {

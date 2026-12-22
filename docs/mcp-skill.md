@@ -36,7 +36,7 @@ Connect, select the installed site and complete Atlassian OAuth consent as the i
 
 **Pre-release prompt** — “Recheck PAY-42. Give the visible blockers, blind review progress and a paste-ready release checklist entry with the current revision and scan time.”
 
-4. Run `check-review-status`. Report the gate and the actual aggregate state separately. Only report a count or joint outcome if returned. Never infer an individual vote.
+4. Run `check-review-status` afresh. A joint approval applies only to the observed revision. The four release tools report `evidenceScope: "observed-revision"` and `readyNow: "unverified"`. Advise checking Jira again before acting. Report the gate and the actual aggregate state separately. Only report a count or joint outcome if returned. Never infer an individual vote.
 5. Run `inspect-plan-proof`. Cite the key, `shortRevision`, `scannedAt`, link direction, issue count, logical / physical / reused counts and one reuse example if available. Totals cover every check. The evidence list is capped at 32 rows. Retain the full SHA-256 `revision` for comparison across scans. If hashes differ, refresh before combining results. Use the latest review observation because votes can change on the same revision.
 
 All scans reflect the caller's visible links. Verification covers [specific planner rules and bounded cases](acceptance.md). No tool casts a vote, writes to Jira or Forge storage, posts to a PR or authorizes deployment.

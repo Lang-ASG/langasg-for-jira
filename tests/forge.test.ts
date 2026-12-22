@@ -8,6 +8,7 @@ import {
 } from '../src/agent';
 import { jira } from '../src/jira';
 import { checkoutGraph } from '../src/planner';
+import { ScanError } from '../src/scan';
 import { analyzeInput, assignee, blocks, reporter, setup } from './jira-fixture';
 
 test('the Jira adapter requests exactly the required fields from the caller context using GET', async t => {
@@ -27,7 +28,7 @@ test('the Jira adapter requests exactly the required fields from the caller cont
   await jira.searchIssues('PAY 42', controller.signal);
   assert.deepEqual(calls, [
     '/rest/api/3/issueLinkType',
-    '/rest/api/3/issue/XYZ-12?fields=summary,status,updated,issuelinks,assignee,reporter',
+    '/rest/api/3/issue/XYZ-12?fields=summary,status,updated,issuelinks,assignee,reporter&expand=changelog',
     '/rest/api/3/issue/picker?query=PAY%2042&showSubTasks=true&currentJQL=created%20IS%20NOT%20EMPTY',
   ]);
   assert.deepEqual(asUser.mock.calls.map(call => call.arguments), [[], [], []]);
@@ -47,6 +48,23 @@ test('issueLinkType 404 reports disabled issue linking while issue 404 fails clo
     jira.issue('XYZ-12', controller.signal),
     /Unable to complete this scan\. Check your Jira permissions and try again\./,
   );
+});
+
+test('the 1 MiB issue limit uses actual UTF-8 bytes and rejects oversized declared lengths', async t => {
+  const cap = 1024 * 1024;
+  const atLimit = JSON.stringify('é'.repeat((cap - 2) / 2));
+  const over = atLimit + ' '; // Still valid JSON and fewer than 1 MiB of characters.
+  assert.equal(Buffer.byteLength(atLimit), cap);
+  assert.equal(Buffer.byteLength(over), cap + 1);
+  let response = new Response(atLimit);
+  t.mock.method(api, 'asUser', () => ({ requestJira: async () => response }));
+  const read = () => jira.issue('PAY-42', new AbortController().signal);
+  assert.equal(await read(), JSON.parse(atLimit));
+  for (response of [
+    new Response(over),
+    new Response(over, { headers: { 'content-length': '10' } }),
+    new Response('{}', { headers: { 'content-length': String(cap + 1) } }),
+  ]) await assert.rejects(read(), ScanError);
 });
 
 test('Forge dispatcher rejects client-supplied identities without an invocation principal', async () => {
@@ -72,9 +90,10 @@ const payload = {
 
 const typesRoute = '/rest/api/3/issueLinkType';
 const pickerRoute = '/rest/api/3/issue/picker?query=Release%20check&showSubTasks=true&currentJQL=created%20IS%20NOT%20EMPTY';
-const issueRoute = (key: string) => '/rest/api/3/issue/' + key + '?fields=summary,status,updated,issuelinks,assignee,reporter';
+const issueRoute = (key: string) => '/rest/api/3/issue/' + key +
+  '?fields=summary,status,updated,issuelinks,assignee,reporter&expand=changelog';
 const checkoutPass = ['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39'].map(issueRoute);
-const checkoutScan = [typesRoute, ...checkoutPass, ...checkoutPass, typesRoute];
+const checkoutScan = [typesRoute, ...checkoutPass, typesRoute, ...checkoutPass];
 
 function enableVoting(t: TestContext) {
   const previous = process.env.LANGASG_LIVE_VOTING;
@@ -181,7 +200,7 @@ test('a change during a Rovo scan withholds the plan and skips review storage', 
   });
   const get = t.mock.method(kvs, 'get', () => assert.fail('Unexpected KVS read'));
   const response = await explainRelease(payload, context);
-  assert.deepEqual(calls, checkoutScan);
+  assert.deepEqual(calls, [typesRoute, ...checkoutPass, typesRoute]);
   assert.equal(response.ok, false);
   assert.deepEqual(Object.keys(response).sort(), ['message', 'ok']);
   assert.equal(get.mock.callCount(), 0);
@@ -189,6 +208,9 @@ test('a change during a Rovo scan withholds the plan and skips review storage', 
 
 test('all actions read only as the principal and keep real pending and joined receipts out of responses', async t => {
   const { service, store, data } = setup(checkoutGraph('111'));
+  const event = { id: '91827365401234', author: { accountId: 'historical-author' },
+    items: [{ field: 'summary', fromString: 'private-historical-title' }] };
+  data.get('PAY-42')!.changelog = { startAt: 0, maxResults: 100, total: 1, histories: [event] };
   store.time = Date.now() - 1000;
   const initial = await service.analyze(assignee, analyzeInput);
   assert.ok(initial.ok);
@@ -224,6 +246,7 @@ test('all actions read only as the principal and keep real pending and joined re
       assert.ok(response.ok, name);
       const serialized = JSON.stringify(response);
       assert.doesNotMatch(serialized, /delivery-id|outcome-id|tenant-a|spoofed-|APPROVE|HOLD/);
+      assert.doesNotMatch(serialized, /91827365401234|historical-author|private-historical-title|fromString/);
       assert.doesNotMatch(serialized, /"(own|pair|role|roundId|accountId|viewer|assignee|reporter|choice|expiresAt)"/);
       assert.ok(!serialized.includes(roundId));
       if (name === 'findReleases') assert.deepEqual(calls.slice(start), [pickerRoute]);

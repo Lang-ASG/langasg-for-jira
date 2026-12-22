@@ -48,7 +48,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Prove planner invariants
+      - name: Prove planner and approval boundary invariants
         if: ${{ !cancelled() && steps.lean.outcome == 'success' }}
         run: npm run verify:lean
 

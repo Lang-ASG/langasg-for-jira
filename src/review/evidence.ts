@@ -9,6 +9,7 @@ export function eligible(person: Person | null): person is Person {
 // Project only the fields required to bind a decision. In particular, never
 // persist summaries, issue keys, display names, or the observing viewer.
 export function manifestOf(snapshot: Snapshot) {
+  if (!/^[0-9a-f]{64}$/.test(snapshot.historyDigest)) throw new Error('Incomplete change evidence');
   const ids = new Map(snapshot.issues.map(({ key, id }) => [key, id]));
   function idOf(key: string) {
     const id = ids.get(key);
@@ -19,6 +20,7 @@ export function manifestOf(snapshot: Snapshot) {
   const { id, end, name, inward, outward } = snapshot.mapping;
   return {
     policy: POLICY_VERSION,
+    historyDigest: snapshot.historyDigest,
     installation: snapshot.installation,
     release: idOf(snapshot.rootKey),
     mapping: [id, end, name, inward, outward],

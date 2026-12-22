@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "LangASG-Forge"
 VOTING = "verification/voting"
-RECORD = f"{VOTING}/verified-r2"
+RECORD = f"{VOTING}/verified-r3"
 
 # Keep local credentials, recordings, test output and historical ZIPs out.
 # Always regenerate checksums from the selected files, even on a repack.
@@ -27,13 +27,14 @@ scripts/forge-local.cjs scripts/package-release.py scripts/validate.cjs
 tests/fixtures/LangASG-acceptance.json tests/manifest.test.ts e2e/planner.spec.ts
 ui/index.html ui/styles.css ui/vite.config.mts ui/dist/index.html
 ui/dist/third-party-notices.md
+verification/ApprovalBoundary.lean verification/boundary.ts scripts/check-boundary.py docs/approval-boundary.md
 verification/LangASG.lean verification/z3.ts verification/voting/README.md
 verification/voting/manifest.json
 tests/scan-validation.test.ts tests/scan-consistency.test.ts tests/scan-ballot.test.ts
 """.split()
 REQUIRED += [f"{RECORD}/{name}" for name in (
     "closure-report.json", "claims.json", "evidence.json", "manifest.json",
-    "provenance.json", "registry.json", "Equations.lean",
+    "provenance.json", "registry.json", "Equations.lean", "Replay.lean",
 )]
 PATTERNS = """
 .github/workflows/*.yml .github/workflows/*.yaml
