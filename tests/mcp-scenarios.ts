@@ -49,9 +49,11 @@ export async function scenario(name: string): Promise<{ reader: JiraReader; stor
     }
     case 'drift': {
       const read = reader.issue;
+      let observations = 0;
       reader.issue = async (key, signal) => {
-        const before = await read(key, signal); // Already cloned for this scan.
-        if (key === 'PAY-39') {
+        const before = await read(key, signal);
+        // The edit belongs between tool results, after both observations.
+        if (key === 'PAY-39' && ++observations === 2) {
           const { fields } = data.get(key)!;
           fields.status = { name: 'Done', id: '2', statusCategory: { key: 'done' } };
           fields.updated = '2026-12-19T12:01:00.000Z';

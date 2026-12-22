@@ -1,4 +1,5 @@
 import { NeedsAuthenticationError } from '@forge/api';
+import { isDeepStrictEqual } from 'node:util';
 import type { Failure, Issue, LinkType, Mapping, Person, Snapshot } from './contracts';
 import { plan, PlanError } from './planner';
 
@@ -15,6 +16,8 @@ const MAPPING = 'Link direction is unclear or has changed. Check the link type a
 const SELECT = 'Call list-link-types and retry with linkTypeId and blockedByEnd (inwardIssue or outwardIssue).';
 const STANDARD = 'No unique standard English Blocks mapping was found. ' + SELECT;
 const TIMEOUT = 'The 15-second Jira scan timed out. Retry or choose a smaller release.';
+const SCAN_MS = 15_000;
+const CONCURRENCY = 4;
 const UNAVAILABLE = 'Unable to complete this scan. Check your Jira permissions and try again.';
 
 export class ScanError extends Error {
@@ -42,7 +45,7 @@ export async function readJson(
 
 // Racing the deadline also bounds a reader that ignores cancellation. The signal
 // prevents further requests from being scheduled when an in-flight read returns.
-export async function withinDeadline<T>(run: (signal: AbortSignal) => Promise<T>, ms = 15_000): Promise<T> {
+export async function withinDeadline<T>(run: (signal: AbortSignal) => Promise<T>, ms = SCAN_MS): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
@@ -199,28 +202,36 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
   return withinDeadline(async signal => {
     const started = performance.now();
     const rootKey = issueKey(input);
-    const types = await loadTypes(reader, signal);
-    const mapping = resolveMapping(types, mode);
+    let issueReads = 0;
+    let linkTypeReads = 0;
+    function checkDeadline() {
+      signal.throwIfAborted();
+      // An already resolved read can resume before the timer callback runs.
+      if (performance.now() - started >= SCAN_MS) throw new ScanError(TIMEOUT);
+    }
+    async function readMapping() {
+      checkDeadline();
+      linkTypeReads++;
+      return resolveMapping(await loadTypes(reader, signal), mode);
+    }
+    const mapping = await readMapping();
+    async function readIssue(key: string) {
+      checkDeadline();
+      issueReads++;
+      return normalize(await reader.issue(key, signal), key, mapping);
+    }
     const expectedIds = new Map<string, string | undefined>([[rootKey, undefined]]);
     const queue = [rootKey];
-    const issues: Issue[] = [];
-    let assignee: Person | null = null;
-    let reporter: Person | null = null;
+    const observed: ReturnType<typeof normalize>[] = [];
     // Admit new keys only after a batch completes, so request ordering is stable
     // and siblings that share an ancestor never schedule two reads of it.
     while (queue.length) {
-      signal.throwIfAborted();
-      const batch = await Promise.all(queue.splice(0, 4).map(async key =>
-        normalize(await reader.issue(key, signal), key, mapping)));
+      const batch = await Promise.all(queue.splice(0, CONCURRENCY).map(readIssue));
       for (const node of batch) {
         const { issue } = node;
-        if (issue.key === rootKey) {
-          assignee = node.assignee;
-          reporter = node.reporter;
-          expectedIds.set(rootKey, issue.id);
-        }
+        if (issue.key === rootKey) expectedIds.set(rootKey, issue.id);
         if (expectedIds.get(issue.key) !== issue.id) throw new ScanError(INVALID);
-        issues.push(issue);
+        observed.push(node);
         for (const key of issue.blockers) {
           const id = node.links.get(key)!;
           if (expectedIds.has(key)) {
@@ -233,15 +244,28 @@ export function scan(reader: JiraReader, identity: Identity, input: unknown, mod
         }
       }
     }
-    if (new Set(expectedIds.values()).size !== issues.length) throw new ScanError(INVALID);
+    if (new Set(expectedIds.values()).size !== observed.length) throw new ScanError(INVALID);
+
+    // Finish discovery before validating any issue. Sorted blocker keys and
+    // structural Map equality retain target IDs without depending on link order.
+    for (let i = 0; i < observed.length; i += CONCURRENCY) {
+      await Promise.all(observed.slice(i, i + CONCURRENCY).map(async first => {
+        const fresh = await readIssue(first.issue.key);
+        if (!isDeepStrictEqual(first, fresh)) throw new ScanError(INVALID);
+      }));
+    }
+    if (!isDeepStrictEqual(mapping, await readMapping())) throw new ScanError(MAPPING);
+    checkDeadline();
+    const { assignee, reporter } = observed[0];
+    const issues = observed.map(node => node.issue);
     const snapshot: Snapshot = { rootKey, issues, mapping, assignee, reporter, ...identity };
     const scannedAt = new Date().toISOString();
     const resolved = performance.now();
     const result = plan(snapshot, { ...identity, scenario: 'live' });
     const finished = performance.now();
-    if (finished - started >= 15_000) throw new ScanError(TIMEOUT);
+    if (finished - started >= SCAN_MS) throw new ScanError(TIMEOUT);
     const metrics = {
-      issueReads: issues.length, linkTypeReads: 1, scanMs: Math.round(resolved - started),
+      issueReads, linkTypeReads, scanMs: Math.round(resolved - started),
       planningMs: Math.round(finished - resolved),
     };
     return { snapshot, plan: result, scannedAt, metrics };

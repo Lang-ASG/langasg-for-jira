@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "closure_id": "langasg-voting-20261220-r1",
+  "closure_id": "langasg-voting-20261222-r2",
   "required_clean_builds": 2,
   "determinism": true,
   "policy": "All claims required. Unresolved items, warnings, mismatches and nonzero verifier exits block. No manual overrides. No network or model calls.",

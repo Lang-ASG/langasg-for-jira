@@ -1,8 +1,37 @@
 # LangASG for Jira release record
 
+## Jira consistency update · December 22, 2026
+
+Each live scan now repeats all issue reads and resolves the selected link mapping again before the planner runs. A failed read, observed change or timeout prevents the plan and any ballot write. Both passes share the original 15-second deadline and four-request concurrency cap. The evaluator and its 64-check limit per reviewer are unchanged.
+
+**Review policy v2 invalidates previous rounds.** A person with an old confirmation must refresh and start a fresh review. Existing expiry and privacy cleanup still apply. Live voting remains disabled. The [bounded replay](scan-consistency.md) reproduces both the original mixed-state failure and the remaining limits of matching observations. Jira can change after validation or change twice between reads without a detectable timestamp difference.
+
+### Packaged verification
+
+The 47 application and build checksum lines selected by the command below hash to `2084d9a4bc751deb58215354c012bfa40c536afb445426d1416e2119eecf430f`. Forge built `langasg-2084d9a4bc75` from a clean extraction of the candidate archive. The deployment record is added after the hosted checks. Only documentation changes between that candidate and the published package.
+
+- Node 24.24.0 with locked dependencies passed type checking, 158 Node tests, 19 core Z3 queries, the UI build, manifest checks and all 11 Chromium tests. The local Forge checks bundled eight handlers with zero lint warnings. Authenticated lint passed in both environments.
+- Lean checked eight planner theorems. [Voting verification r2](../verification/voting/verified-r2/closure-report.json) covered eight claims, 40 theorems, 809 comparisons, three paired replays and two clean rebuilds. The 39-input root is `077e3fb453b3293f1aa6c27b85ab6de15c0bc41b1059ea6b2b4ba2962530464d`. The original r1 record remains in Git.
+- All 115 packaged file hashes matched before and after testing. The rebuilt UI matched the packaged UI. Repacking reproduced the candidate ZIP byte for byte.
+
+### Read-only Jira smoke checks
+
+Both environments deployed the same tagged build. Both development installations and the production installation were up to date. Both environments had no variables before and after deployment. The app ID, installation link and scopes stayed unchanged.
+
+| Surface | Version | Deployment UTC | LRD-4 revision before → after | Issue reads + link type lookups before → after | Patched scan |
+| --- | --- | --- | --- | --- | --- |
+| Development issue panel | 2.5.0 | 17:19:13 | `35663910d6` → `47e1cde2b4` | 4 + 1 → 8 + 2 | 1,076 ms |
+| Production global page | 2.1.0 | 17:20:30 | `dd3fd53359` → `712d040f24` | 4 + 1 → 8 + 2 | 1,188 ms |
+
+These are individual observations on the synthetic demo project. In both environments, the original and patched planners recommended LRD-1 and showed 10 logical checks, four evaluations and six reuses. Simulating LRD-1 Done freed LRD-2 and LRD-3, with review still closed. Reset and refresh preserved the new revision on each installation. The production checkout example also unlocked PAY-40 and PAY-41 and preserved a simulated split. The shared installer opened with the privacy and support links.
+
+No Jira edits or ballots were needed. The race schedules use simulated Jira responses. An independent installation, live two-account voting, hosted erasure and Jira consistency guarantees remain unverified. The Rovo and remote MCP demonstrations below are from the earlier build.
+
+## Previous release · Production 2.0.0
+
 December 20, 2026, America/Chicago. Timestamps below use UTC on December 21. All Jira changes were confined to synthetic test data and a temporary link type on the demo site. No live ballots were cast.
 
-## Deployment
+### Deployment
 
 The registered app is `693ff092-9976-4a68-985c-509378474373`. Forge deployed [one tagged build](https://developer.atlassian.com/platform/forge/cli-reference/build/), `langasg-2dc2e5c8c5ee`, to both environments. The package version in package.json is independent of Forge's environment versions.
 
@@ -15,7 +44,7 @@ Authenticated lint passed for both environments. Forge reported Runs on Atlassia
 
 **External sharing is enabled for Jira.** The [installation link](../README.md#install-and-try-it) opens the LangASG installer with the published [privacy policy](https://lang-asg.github.io/jira-support/) and [support tracker](https://github.com/Lang-ASG/jira-support/issues). The installer was checked after saving the distribution settings. An independent administrator has yet to complete installation on a separate site. No Marketplace listing was submitted.
 
-## Hosted observations
+### Hosted observations
 
 For earlier history and site setup see [the initial verification record](live-verification.md). The following checks were made in the signed-in app.
 
@@ -31,7 +60,7 @@ For earlier history and site setup see [the initial verification record](live-ve
 
 Production and development read the same restored Jira graph with different installation-bound revisions. This checks the revision boundary. Stored ballot isolation, consent, scheduled cleanup with retained data and expiry still require the [field test](field-test.md). There was one available participant. No unfamiliar-user time was measured.
 
-### Remote MCP on Site A
+#### Remote MCP on Site A
 
 The temporary `mcp-remote` 0.19.0 proxy used the [documented read-only connection](live-verification.md#reusing-this-connection-pattern) with a local JSON-RPC test client. It negotiated MCP 2025-06-18 and discovered six development tools. Each run made nine calls. The five successful release scans in each run returned revision `b65207a2514590e6cc178e818259086127742bb37297a8764a22b86610a84af1`. The first and last release scan times were 02:34:04–02:34:10 for 2.3.0 and 02:43:33–02:43:41 for 2.4.0.
 
@@ -42,14 +71,14 @@ The temporary `mcp-remote` 0.19.0 proxy used the [documented read-only connectio
 
 These were hosted MCP tool checks on development. No production MCP exposure was enabled. No paid Astra sessions were rerun. The [Astra record](verification.txt) is historical.
 
-## Source and verification
+### Source and verification
 
-The tagged build came from a clean extraction. In the packaged ZIP, the SHA-256 of the following 47 checksum lines, including their final newlines, is `2dc2e5c8c5ee0a2b5f98d7e9f4c88348719f4c608b722f7f70cdff7b55e55146`. This local identifier covers the application sources, manifest, skill, assets, UI sources and build, package files and TypeScript configuration. The Forge tag is its first 12 hex characters prefixed with `langasg-`. Subsequent test, documentation, CI and packaging changes leave these inputs unchanged.
+The tagged build came from a clean extraction. In the packaged ZIP, the SHA-256 of the following 47 checksum lines, including their final newlines, is `2dc2e5c8c5ee0a2b5f98d7e9f4c88348719f4c608b722f7f70cdff7b55e55146`. This local identifier covers the application sources, manifest, skill, assets, UI sources and build, package files and TypeScript configuration. The Forge tag is its first 12 hex characters prefixed with `langasg-`. The final 2.0.0 archive preserved those inputs.
 
 ```sh
 grep -E '  (src/|ui/|skills/|assets/|manifest.yml|package(-lock)?.json|tsconfig.json)' docs/SHA256SUMS | sha256sum
 ```
 
-The [voting candidate](../verification/voting/README.md) remains `langasg-voting-20261220-r1`. All 39 frozen inputs match root `050e4e059e80c56478a6046a4c5251b13e95a698cf0817f086a24a7a783d858e`. Its eight claims cover 40 Lean theorems, 809 comparisons and the three original and repaired counterexample schedules. This evidence covers the specified model and assumptions. It excludes the hosted runtime and UI.
+The [original voting candidate](https://github.com/Lang-ASG/langasg-for-jira/tree/v2.0.0/verification/voting) was `langasg-voting-20261220-r1`. All 39 frozen inputs match root `050e4e059e80c56478a6046a4c5251b13e95a698cf0817f086a24a7a783d858e`. Its eight claims cover 40 Lean theorems, 809 comparisons and the three original and repaired counterexample schedules. This evidence covers the specified model and assumptions. It excludes the hosted runtime and UI.
 
 The [clean extraction report](release-evidence/6037e75178c0/clean-extraction.txt) records the original deployment archive and its checksum. Documentation and packaging updates change the archive hash. The ZIP includes its own file checksums. To reproduce the comparison, extract into a new directory, check those hashes and move ui/dist outside the tree. Run the [CI commands](ci.md) and compare the rebuilt directory against the original with `diff -qr`. Recheck the file hashes and repackage to a new filename. Use `cmp` to verify byte equality on the same toolchain. See [hosted verification](https://github.com/Lang-ASG/langasg-for-jira/actions/workflows/verification.yml) for results by commit.

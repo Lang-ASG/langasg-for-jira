@@ -17,7 +17,7 @@ import { setup, assignee, reporter, analyzeInput, blocks, mapping } from './jira
 const payload = { ...analyzeInput, revision: 'old', choice: 'HOLD' };
 const outsider = { ...assignee, viewer: 'visitor' };
 
-test('page suggestion and fresh scan follow only the confirmed end and read a shared ancestor once', async () => {
+test('page suggestion and fresh scan follow only the confirmed end and read a shared ancestor once per pass', async () => {
   const { data, types, service, reads } = setup();
   const unrelated = { ...blocks, id: '122', name: 'Relates' };
   types.push(unrelated);
@@ -28,10 +28,11 @@ test('page suggestion and fresh scan follow only the confirmed end and read a sh
   const result = await service.analyze(assignee, { ...analyzeInput, rootKey: ' pay-42 ' });
   assert.ok(result.ok);
   assert.deepEqual(result.plan, sample().plan);
-  assert.equal(result.metrics?.issueReads, 4);
-  assert.equal(result.metrics.linkTypeReads, 1);
+  assert.equal(result.metrics?.issueReads, 8);
+  assert.equal(result.metrics.linkTypeReads, 2);
   assert.ok(result.metrics.scanMs >= 0 && result.metrics.planningMs >= 0);
-  assert.deepEqual(reads, ['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39']);
+  const pass = ['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39'];
+  assert.deepEqual(reads, [...pass, ...pass]);
   assert.doesNotMatch(JSON.stringify(result), /EX-1|delivery-id|outcome-id|tenant-a/);
   const links = data.get('PAY-42')!.fields.issuelinks;
   links[0] = { type: blocks, outwardIssue: links[0].inwardIssue };
@@ -173,7 +174,10 @@ test('12-issue scan admits four simultaneous reads, never more, even when childr
   const { service, reads, peak } = setup(graph);
   const result = await service.analyze(assignee, { rootKey: graph.rootKey, mapping });
   assert.ok(result.ok);
-  assert.equal(reads.length, 12);
+  assert.equal(reads.length, 24);
+  assert.equal(result.metrics?.issueReads, reads.length);
+  assert.equal(result.metrics.linkTypeReads, 2);
+  assert.deepEqual(reads.slice(12), reads.slice(0, 12));
   assert.equal(peak(), 4);
   assert.deepEqual(result.plan.actionable, ['CRM-12','CRM-10','CRM-11','CRM-6','CRM-7','CRM-8','CRM-9']);
 });
@@ -183,7 +187,7 @@ test('eight immediate blockers succeed within the verified envelope', async () =
   const { service, reads } = setup(graph);
   const result = await service.analyze(assignee, { rootKey: graph.rootKey, mapping });
   assert.ok(result.ok);
-  assert.equal(reads.length, 9);
+  assert.equal(reads.length, 18);
   assert.equal(result.plan.actionable.length, 8);
 });
 
@@ -214,20 +218,20 @@ test('two live-mode calls use fresh Jira views, role binding, private receipts a
   assert.equal((await service.cast(assignee, { ...request, choice: 'YES' })).status, 'forbidden');
   const firstCast = await service.cast(assignee, request);
   assert.equal(firstCast.status, 'saved');
-  assert.equal(reads.length, 12);
+  assert.equal(reads.length, 24);
   assert.ok(firstCast.analysis?.ok);
   assert.equal(firstCast.analysis.review.state, 'waiting');
   assert.equal(firstCast.analysis.review.count, 1);
   assert.deepEqual(firstCast.analysis.review.own, firstCast.receipt);
   const retryCast = await service.cast(assignee, { ...request, roundId: firstCast.analysis.review.roundId });
   assert.equal(retryCast.status, 'alreadyRecorded');
-  assert.equal(reads.length, 16);
+  assert.equal(reads.length, 32);
   assert.equal(retryCast.analysis?.review.count, 1);
   const conflictCast = await service.cast(assignee, {
     ...request, choice: 'APPROVE', roundId: firstCast.analysis.review.roundId,
   });
   assert.equal(conflictCast.status, 'conflict');
-  assert.equal(reads.length, 20);
+  assert.equal(reads.length, 40);
   assert.equal(conflictCast.analysis?.review.own?.choice, 'HOLD');
   const second = await service.analyze(reporter, analyzeInput);
   assert.ok(second.ok);
@@ -242,7 +246,7 @@ test('two live-mode calls use fresh Jira views, role binding, private receipts a
   const readsBeforeSecondCast = reads.length;
   const reply = await service.cast(reporter, { ...request, choice: 'APPROVE', roundId: second.review.roundId });
   assert.equal(reply.status, 'saved');
-  assert.equal(reads.length, readsBeforeSecondCast + 4);
+  assert.equal(reads.length, readsBeforeSecondCast + 8);
   assert.equal(reply.analysis?.review.state, 'complete');
   assert.deepEqual(reply.analysis?.review.pair, ['HOLD', 'APPROVE']);
   assert.equal(reply.analysis?.review.join, 'SPLIT');
@@ -311,7 +315,7 @@ test('Rovo action returns enriched authorized paths, handles blank/null assumeDo
     assert.ok(fresh.ok && !fresh.hypothetical);
     assert.deepEqual(fresh.review, { state: 'blocked' });
   }
-  assert.equal(reads.length, 20);
+  assert.equal(reads.length, 40);
   assert.equal(store.writes, 0);
 
   // Ready release with a pending ballot must report aggregate count without leaking own ballot or account IDs.
@@ -632,8 +636,8 @@ test('all four actions resolve localized labels by exact ID and direction from a
     assert.ok(result.ok);
     assert.equal(result.revision, page.revision);
   }
-  assert.equal(catalogReads, 8);
-  assert.equal(reads.length, 20);
+  assert.equal(catalogReads, 12); // One failed lookup and two successful lookups per action.
+  assert.equal(reads.length, 40);
   const proof = await inspectPlanProof(reader, assignee, input);
   assert.ok(proof.ok);
   assert.deepEqual(proof.mapping, { name: type.name, direction: type.outward });
@@ -676,7 +680,7 @@ test('critical path replays the diamond without Jira or KVS mutation, including 
     { step: 2, finish: 'PAY-40', summary: 'Deploy API', newlyActionable: [], opensReview: false },
     { step: 3, finish: 'PAY-41', summary: 'Switch web', newlyActionable: [], opensReview: true },
   ]);
-  assert.equal(reads.length, 4);
+  assert.equal(reads.length, 8);
   assert.deepEqual(data, original);
   assert.equal(store.writes, 0);
   const { snapshot, plan } = await scan(reader, assignee, release.releaseKey, { standard: true });
@@ -694,7 +698,7 @@ test('critical path replays the diamond without Jira or KVS mutation, including 
     assert.equal(path.steps.filter(s => s.opensReview).length, mask === 7 ? 0 : 1);
     if (mask === 3) assert.deepEqual(path.longestChain, ['PAY-39', 'PAY-42']);
     if (mask === 7) assert.deepEqual(path.longestChain, ['PAY-42']);
-    assert.equal(testCase.reads.length, 4);
+    assert.equal(testCase.reads.length, 8);
   }
 });
 
@@ -762,7 +766,7 @@ test('proof export limits evidence rows without losing full counts and critical 
   assert.ok(result.ok);
   assert.equal(result.longestChain.length, 12);
   assert.equal(result.steps.length, 11);
-  assert.equal(full.reads.length, 12);
+  assert.equal(full.reads.length, 24);
 });
 
 test('tools redact explicit Jira mentions and account IDs in user-visible summaries and never echo denied keys', async () => {

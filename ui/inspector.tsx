@@ -48,7 +48,7 @@ export function Inspector({ plan: { checks, counts }, metrics, review }: {
         </dl>
         <p className="small">Every task waits for its own inputs. Only deterministic checks can share a result within this scan. Reads, votes and the final decision are outside these counts.</p>
         {metrics && <p className="small">
-          {metrics.issueReads} issue reads + {metrics.linkTypeReads} link type lookup · {metrics.scanMs} ms
+          {metrics.issueReads} issue reads + {metrics.linkTypeReads} link type lookups · {metrics.scanMs} ms
           <br/>Planning including simulations · {metrics.planningMs} ms
         </p>}
         <p className="small">Two distinct review slots · One ordered join

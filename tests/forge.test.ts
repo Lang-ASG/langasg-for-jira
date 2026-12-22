@@ -73,6 +73,8 @@ const payload = {
 const typesRoute = '/rest/api/3/issueLinkType';
 const pickerRoute = '/rest/api/3/issue/picker?query=Release%20check&showSubTasks=true&currentJQL=created%20IS%20NOT%20EMPTY';
 const issueRoute = (key: string) => '/rest/api/3/issue/' + key + '?fields=summary,status,updated,issuelinks,assignee,reporter';
+const checkoutPass = ['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39'].map(issueRoute);
+const checkoutScan = [typesRoute, ...checkoutPass, ...checkoutPass, typesRoute];
 
 function enableVoting(t: TestContext) {
   const previous = process.env.LANGASG_LIVE_VOTING;
@@ -165,6 +167,26 @@ test('all six action entrypoints fail closed on denied Jira access without retur
   assert.equal(get.mock.callCount(), 0);
 });
 
+test('a change during a Rovo scan withholds the plan and skips review storage', async t => {
+  enableVoting(t);
+  const { data } = setup(checkoutGraph('111'));
+  let catalogs = 0;
+  const calls = mockForge(t, path => {
+    if (path === typesRoute) {
+      const type = ++catalogs === 1 ? blocks : { ...blocks, id: '999' };
+      return Response.json({ issueLinkTypes: [type] });
+    }
+    for (const [key, issue] of data) if (path === issueRoute(key)) return Response.json(issue);
+    return assert.fail('Unexpected Jira route');
+  });
+  const get = t.mock.method(kvs, 'get', () => assert.fail('Unexpected KVS read'));
+  const response = await explainRelease(payload, context);
+  assert.deepEqual(calls, checkoutScan);
+  assert.equal(response.ok, false);
+  assert.deepEqual(Object.keys(response).sort(), ['message', 'ok']);
+  assert.equal(get.mock.callCount(), 0);
+});
+
 test('all actions read only as the principal and keep real pending and joined receipts out of responses', async t => {
   const { service, store, data } = setup(checkoutGraph('111'));
   store.time = Date.now() - 1000;
@@ -207,7 +229,7 @@ test('all actions read only as the principal and keep real pending and joined re
       if (name === 'findReleases') assert.deepEqual(calls.slice(start), [pickerRoute]);
       else if (name === 'listLinkTypes') assert.deepEqual(calls.slice(start), [typesRoute]);
       else {
-        assert.deepEqual(calls.slice(start), [typesRoute, ...['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39'].map(issueRoute)]);
+        assert.deepEqual(calls.slice(start), checkoutScan);
         assert.ok('revision' in response);
         assert.equal(response.revision, initial.revision);
       }
@@ -260,8 +282,7 @@ test('custom-direction Rovo simulations use a single fresh caller scan and no KV
   const plan = await planCriticalPath(input, context);
   assert.ok(plan.ok);
   assert.deepEqual(plan.steps.map(step => step.finish), ['PAY-39', 'PAY-40', 'PAY-41']);
-  const scan = [typesRoute, ...['PAY-42', 'PAY-40', 'PAY-41', 'PAY-39'].map(issueRoute)];
-  assert.deepEqual(calls, [...scan, ...scan]);
+  assert.deepEqual(calls, [...checkoutScan, ...checkoutScan]);
   assert.equal(get.mock.callCount(), 0);
 });
 

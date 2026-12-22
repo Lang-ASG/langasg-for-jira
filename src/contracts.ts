@@ -54,4 +54,4 @@ export type LinkOptions = {
 } | Failure;
 export interface IssueOption { key: string; summary: string }
 export type IssueSearch = { ok: true; issues: IssueOption[] } | Failure;
-export const POLICY_VERSION = 'langasg.jira.release.v1';
+export const POLICY_VERSION = 'langasg.jira.release.v2';

@@ -176,6 +176,29 @@ test('two simulated reviewers keep the first receipt private, join a split and l
     }
   });
 
+test('a change during confirmation stops the vote and refreshes the release',
+  async ({ pair: { site, delivery, outcome } }) => {
+    const { page } = delivery;
+    await button(page, 'Inspect plan').click();
+    await expect(page.getByText(/8 issue reads \+ 2 link type lookups/)).toBeVisible();
+    await button(page, 'Review').click();
+    const confirm = await delivery.choose('Approve');
+    const read = site.reader.issue;
+    let observations = 0;
+    site.reader.issue = (key, signal) => {
+      if (key === 'PAY-39' && ++observations === 2) {
+        site.data.get(key)!.fields.status = { id: '1', name: 'Open', statusCategory: { key: 'new' } };
+      }
+      return read(key, signal);
+    };
+    await confirm.click();
+    await expect(page.getByRole('status')).toContainText('The vote could not be verified.');
+    expect(delivery.casts[0].result).toEqual({ status: 'incomplete' });
+    expect(site.store.writes).toBe(0);
+    await expect(button(page, 'Approve')).toHaveCount(0);
+    expect((await outcome.refresh()).review.state).toBe('blocked');
+  });
+
 test('a stale dialog cannot vote and overlapping approvals on fresh evidence converge on one round',
   async ({ pair: { site, delivery, outcome } }) => {
     const stale = await delivery.choose('Hold');

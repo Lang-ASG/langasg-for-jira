@@ -1,8 +1,8 @@
 # Blind voting verification
 
-**VERIFIED** for the eight frozen claims in `langasg-voting-20261220-r1` under the [declared assumptions](claims.json). The [machine report](verified-r1/closure-report.json) covers the repaired source deployed to [Forge development as 2.3.0](../../docs/live-verification.md). The previous development build 2.2.0 and the original offline archive predate the repair. Voting remained disabled. No live votes were created.
+**VERIFIED** for the eight frozen claims in `langasg-voting-20261222-r2` under the [declared assumptions](claims.json). The [machine report](verified-r2/closure-report.json) covers the source with two-pass Jira scans and review policy v2. The [original r1 run](https://github.com/Lang-ASG/langasg-for-jira/tree/v2.0.0/verification/voting/verified-r1) remains available. The revised candidate changes the scanner, policy, fixture schema and candidate identifier. It preserves the voting model and all eight claim definitions.
 
-The input root is `050e4e059e80c56478a6046a4c5251b13e95a698cf0817f086a24a7a783d858e`. The initial run and two fresh builds produced identical deterministic results. [Provenance](verified-r1/provenance.json) links all eight claim groups to their [evidence](verified-r1/evidence.json), [verifiers](verified-r1/registry.json) and [frozen inputs](manifest.json).
+The input root is `077e3fb453b3293f1aa6c27b85ab6de15c0bc41b1059ea6b2b4ba2962530464d`. The initial run and two fresh builds produced identical deterministic results. [Provenance](verified-r2/provenance.json) links all eight claim groups to their [evidence](verified-r2/evidence.json), [verifiers](verified-r2/registry.json) and [frozen inputs](manifest.json).
 
 ## What failed in the original service
 
@@ -29,7 +29,7 @@ Lean 4.37.1 reports **no axiom dependencies** for the 40 named theorems. The imp
 
 ## How the implementation was checked
 
-[The observation encoder](observations.ts) exercises the TypeScript release service, planner, review service and tool handlers with the repository's simulated Jira and storage adapters. Lean checks [809 closed equations](verified-r1/Equations.lean) by reduction against the actual returned fields and stored choices.
+[The observation encoder](observations.ts) exercises the TypeScript release service, planner, review service and tool handlers with the repository's simulated Jira and storage adapters. Lean checks [809 closed equations](verified-r2/Equations.lean) by reduction against the actual returned fields and stored choices.
 
 | Comparison | Count | Inputs |
 | --- | ---: | --- |
@@ -54,6 +54,6 @@ npm run verify:voting
 
 The command verifies the input hashes, runs offline, and prints the path to a new evidence directory. It leaves the recorded run unchanged. Edited inputs require a new verification candidate. The two clean builds start from fresh copies of the inputs and share the installed npm tools and dependencies.
 
-### Separate project checks
+### Separate scanner checks
 
-All 135 Node tests, type checking, the 19 main Z3 queries, eight earlier planner proofs, the UI build and local lint/bundling passed. The standalone offline manifest check in `npm run check` rejected the previously deployed `app.rovo` metadata with `@forge/manifest` 13.11.0. This packaging issue is outside the voting claims. Authenticated Forge lint and deployment validation accepted the unchanged manifest. Both Jira panels returned fresh read-only scans after deployment. The live ballot paths remain untested.
+The voting model takes a validated snapshot as input. The [scanner replay](../../docs/scan-consistency.md) checks a finite set of issue-read schedules separately, including an undetected change with unchanged timestamps. The [ballot regressions](../../tests/scan-ballot.test.ts) cover the policy change and confirm that observed drift prevents writes. Neither suite establishes atomic reads across Jira or a transaction between Jira and Forge KVS.

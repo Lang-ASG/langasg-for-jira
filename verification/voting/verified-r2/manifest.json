@@ -1,0 +1,161 @@
+{
+  "files": [
+    {
+      "path": "manifest.yml",
+      "sha256": "1cbdccff548b6ed439a79d346ea05ab6b4cc5bbb56c8fd175c0c8bc380665efb"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "6d610effc7c445e503707c8ea23759679aae1db0d2d285e11d84f9fdc4722ef4"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f7bf39f5f6b7ab4f67fb6e33fac319463d6cbd4b466659d82f38be251bdd1bee"
+    },
+    {
+      "path": "src/agent.ts",
+      "sha256": "f3d5448ff501d75bb8368154a59d3a1eab74772b4be8e54bf2767e7e09069ddf"
+    },
+    {
+      "path": "src/contracts.ts",
+      "sha256": "d5ca5f0c6ac187522f1ba700ea0630bd2532a61fb4d5eabc9f4e217f50ac2df1"
+    },
+    {
+      "path": "src/critical-path.ts",
+      "sha256": "560101accd88e7f4196320beb3d9e89bdfc3479afd56e68c6803de25f00ea8cc"
+    },
+    {
+      "path": "src/explain.ts",
+      "sha256": "f424e6c103c8ef0b965306259fa9ad3dc4cfaf0f42e81badcd37a6eeb282a934"
+    },
+    {
+      "path": "src/index.ts",
+      "sha256": "3615df9d8109efa80b2cea98b471e2f107ca9fe0017856dd069506421d182648"
+    },
+    {
+      "path": "src/jira.ts",
+      "sha256": "9e9bf4caec1f83dc306d1e8203db780f9c919c45dd415eed0ea4e83f1766485e"
+    },
+    {
+      "path": "src/picker.ts",
+      "sha256": "bc88e3d5f934d68314cf4ea3301af31fd8f041ba48733430dc6e852ee721f089"
+    },
+    {
+      "path": "src/planner/engine.ts",
+      "sha256": "d854154693b572a1bacb23cce90c788c8ff21d289d853256c19e8f1387c76b43"
+    },
+    {
+      "path": "src/planner/gates.ts",
+      "sha256": "81b4e872b5ff9c72725af33491aa9833348f1fc6da5c3da2ca1df73b79f7b7ab"
+    },
+    {
+      "path": "src/planner/index.ts",
+      "sha256": "8feac1cab3580ba91efedc18dd341261ac69e197f2509f3c2d564a5add9f7692"
+    },
+    {
+      "path": "src/releases.ts",
+      "sha256": "55cc8f612300d0e88dc1d833ebdc60774ab3544f594b86fe1600cca1ec64c5ca"
+    },
+    {
+      "path": "src/review/evidence.ts",
+      "sha256": "4138b93c5682c95ce42073f42b855dc2d17dc02476c4d6a5ae4617aba456133f"
+    },
+    {
+      "path": "src/review/index.ts",
+      "sha256": "faf108b58f607c93e0269bf4b533a95c1f74fb555cb94260af3ad438fa93073f"
+    },
+    {
+      "path": "src/review/privacy.ts",
+      "sha256": "f8703be83a11dffcdb691829709d13a5c7348994ba97bfd8641eb46af8583e96"
+    },
+    {
+      "path": "src/review/service.ts",
+      "sha256": "3f2d703da3be7bb886aaf2fa9639f869df71a15744e2883adac416446431485d"
+    },
+    {
+      "path": "src/review/storage.ts",
+      "sha256": "6407ffa475157d5629a2e98cc1ae059fe6d875b050658c64f8ef6c50dc048cf6"
+    },
+    {
+      "path": "src/sample.ts",
+      "sha256": "86c9890c49b913ac9e8d69872a12e692dd83a6edf3b5a38546315a5ac77bb0f9"
+    },
+    {
+      "path": "src/scan.ts",
+      "sha256": "2a0a8a9b42fc915e07bf3bee7576c3b3dc1c60c764166717198b6177cc7cd6de"
+    },
+    {
+      "path": "tests/blind-review-z3.test.ts",
+      "sha256": "bc8ebd278047b2acf5dac804895e7482b6d4202b346dbabe6a5fb4c1dff458b9"
+    },
+    {
+      "path": "tests/cleanup-race.test.ts",
+      "sha256": "0aa9d799ada14ca83be0b6277d4d72c7bedc3230e2ba1c2a79635b82b75687f7"
+    },
+    {
+      "path": "tests/fixtures/LangASG-acceptance.json",
+      "sha256": "c027ba10868daf1eb8c2c3f93e84132ef0fcc6ef7894f850f536615f6437f977"
+    },
+    {
+      "path": "tests/jira-fixture.ts",
+      "sha256": "26ac0348f0f10d4d94b828c90532aa9472a59db5eb3b9b80c01fce98f7136ea6"
+    },
+    {
+      "path": "tests/release-lifecycle.test.ts",
+      "sha256": "560ec9f22c946225faff1cc88e6ff7bed15f9e6e14156b028dce8410d83c6b95"
+    },
+    {
+      "path": "tests/review-store.ts",
+      "sha256": "e16ef7d58201d28795b1435ffe026018b752b9851f1279d66ba22ff32c82c4ff"
+    },
+    {
+      "path": "tests/review.test.ts",
+      "sha256": "385f56bfcbbca489fc4eb6c30993a611e2a89c447e96f5830c2ee864334cdcd2"
+    },
+    {
+      "path": "tests/rollover.test.ts",
+      "sha256": "82f2f4f992e0725456cff5a48fdd71bece4e2d7c3404d93fdda5170dc179f9b1"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "d1ba8ec2e2b7d6c3d71a5a60356cf133b1bf2de37aac2a14472a6ed11dc51422"
+    },
+    {
+      "path": "verification/ReviewErase.lean",
+      "sha256": "635734fe764194e71329aa0658ec35872bddfad700d93eea4c32344c0c6a8966"
+    },
+    {
+      "path": "verification/ReviewRace.lean",
+      "sha256": "14ff9796136d33bf2a9125f1e662347d3d077241b27ab32aa1a9604cb9bf1393"
+    },
+    {
+      "path": "verification/ReviewTime.lean",
+      "sha256": "9adb74f9bc553dd562fd2aa310407101e958f91ebf11505f79576fa0bf4d1da6"
+    },
+    {
+      "path": "verification/Voting.lean",
+      "sha256": "de01d48483f1c7bb5e486cfbb7257cf32260da428cf3bb211ae62137f2eb7d33"
+    },
+    {
+      "path": "verification/voting/check.py",
+      "sha256": "b57f059605252100b5f9c3c362a21b0ed19acd74659ab5a39d12a9a81bc0b866"
+    },
+    {
+      "path": "verification/voting/claims.json",
+      "sha256": "cc7f5a75866cfa50d9b9ce22bfe8db22ceb0e5b09cf7d2d3cd84eabd2ad3f506"
+    },
+    {
+      "path": "verification/voting/observations.ts",
+      "sha256": "e10eea93c249235a2b460802c48830b51f20f06a80a244e727af752550ad190d"
+    },
+    {
+      "path": "verification/voting/races.ts",
+      "sha256": "f3275ae539ec18bf38f0e35555935b4ecd05fee8cf41d45b286ee6ba83663d0e"
+    },
+    {
+      "path": "verification/voting/repair.patch",
+      "sha256": "816cc85cc528d03f3abe471e539364b134f94fd27357d74746851b7b6e382d67"
+    }
+  ],
+  "schema_version": "1.0"
+}

@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "LangASG-Forge"
 VOTING = "verification/voting"
-RECORD = f"{VOTING}/verified-r1"
+RECORD = f"{VOTING}/verified-r2"
 
 # Keep local credentials, recordings, test output and historical ZIPs out.
 # Always regenerate checksums from the selected files, even on a repack.
@@ -20,7 +20,7 @@ package.json package-lock.json tsconfig.json
 playwright.config.ts assets/logo.svg skills/release-readiness-triage/SKILL.md
 docs/acceptance.md docs/astra-workflows.json docs/checkout.png
 docs/live-verification.md docs/mcp-skill.md docs/verification.txt
-docs/ci.md docs/field-test.md docs/release.md .gitattributes
+docs/ci.md docs/scan-consistency.md docs/field-test.md docs/release.md .gitattributes
 docs/release-evidence/6037e75178c0/clean-extraction.txt
 e2e/two-reviewers.spec.ts
 scripts/forge-local.cjs scripts/package-release.py scripts/validate.cjs
@@ -28,8 +28,13 @@ tests/fixtures/LangASG-acceptance.json tests/manifest.test.ts e2e/planner.spec.t
 ui/index.html ui/styles.css ui/vite.config.mts ui/dist/index.html
 ui/dist/third-party-notices.md
 verification/LangASG.lean verification/z3.ts verification/voting/README.md
-verification/voting/manifest.json verification/voting/verified-r1/closure-report.json
+verification/voting/manifest.json
+tests/scan-validation.test.ts tests/scan-consistency.test.ts tests/scan-ballot.test.ts
 """.split()
+REQUIRED += [f"{RECORD}/{name}" for name in (
+    "closure-report.json", "claims.json", "evidence.json", "manifest.json",
+    "provenance.json", "registry.json", "Equations.lean",
+)]
 PATTERNS = """
 .github/workflows/*.yml .github/workflows/*.yaml
 e2e/*.spec.ts
@@ -38,9 +43,6 @@ src/**/*.ts tests/*.ts tests/astra-*.mjs ui/*.tsx
 ui/dist/assets/index-*.js ui/dist/assets/index-*.css ui/dist/assets/inter-*.woff2
 verification/*.lean verification/voting/*.ts verification/voting/check.py
 verification/voting/claims.json verification/voting/repair.patch
-verification/voting/verified-r1/claims.json verification/voting/verified-r1/evidence.json
-verification/voting/verified-r1/manifest.json verification/voting/verified-r1/provenance.json
-verification/voting/verified-r1/registry.json verification/voting/verified-r1/Equations.lean
 """.split()
 
 
